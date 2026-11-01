@@ -54,11 +54,11 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 120;
 
 export default function RemoteJobsForIntrovertsPage() {
   const allJobs = getAllJobs();
+  const introvertJobs = filterJobs(allJobs, { category: "dev" });
   
   // Filter for roles well-suited for introverts (dev, design, writing, data)
   const introvertKeywords = ["engineer", "developer", "writer", "writing", "data", "analyst", "designer", "qa", "copywriter", "editor"];
@@ -275,7 +275,7 @@ export default function RemoteJobsForIntrovertsPage() {
             }
           >
             <JobBoardClient
-              initialJobs={allJobs}
+              initialJobs={introvertJobs.slice(0, 100)}
               initialCategory="dev"
             />
           </Suspense>

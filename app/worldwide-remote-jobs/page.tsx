@@ -51,8 +51,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 120;
 
 export default function WorldwideRemoteJobsPage() {
   const allJobs = getAllJobs();
@@ -253,7 +252,7 @@ export default function WorldwideRemoteJobsPage() {
             }
           >
             <JobBoardClient
-              initialJobs={allJobs}
+              initialJobs={worldwideJobs.slice(0, 100)}
               initialWorldwideOnly={true}
             />
           </Suspense>

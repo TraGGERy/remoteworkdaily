@@ -37,6 +37,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const revalidate = 300;
+
 export default function CompaniesDirectoryPage() {
   const topCompanies = getTopCompanies(120);
   const allJobs = getAllJobs();

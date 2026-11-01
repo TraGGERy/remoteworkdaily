@@ -45,36 +45,6 @@ export function JobBoardClient({
   }
   const [isSyncing, setIsSyncing] = useState(false);
 
-  // Seamlessly check for any live newly-harvested jobs on page load
-  useEffect(() => {
-    let isCancelled = false;
-    const checkFreshJobs = async () => {
-      try {
-        const res = await fetch(`/api/jobs?refresh=true&_t=${Date.now()}`);
-        if (res.ok && !isCancelled) {
-          const data = await res.json();
-          if (Array.isArray(data.jobs) && data.jobs.length > 0) {
-            setJobs((prev) => {
-              const currentTopDate = prev[0]?.postedAt;
-              const newTopDate = data.jobs[0]?.postedAt;
-              if (currentTopDate !== newTopDate || prev.length !== data.jobs.length) {
-                return data.jobs;
-              }
-              return prev;
-            });
-          }
-        }
-      } catch {
-        // silent fallback
-      }
-    };
-
-    checkFreshJobs();
-    return () => {
-      isCancelled = true;
-    };
-  }, []);
-
   const [filters, setFilters] = useState<FilterState>({
     query: initialQuery || searchParams.get("search") || "",
     company: initialCompany || searchParams.get("company") || "",
@@ -96,6 +66,73 @@ export function JobBoardClient({
     languageReq: (searchParams.get("language_req") as FilterState["languageReq"]) || "all",
     deadlineUrgency: (searchParams.get("deadline") as FilterState["deadlineUrgency"]) || "all",
   });
+
+  // Track if current filters differ from initial landing state
+  const isInitialFilterState = useMemo(() => {
+    return (
+      (filters.query || "") === (initialQuery || "") &&
+      (filters.company || "") === (initialCompany || "") &&
+      (filters.location || "") === (initialLocation || "") &&
+      (filters.category || "") === (initialCategory || "") &&
+      filters.tags.join(",") === (initialTag || "") &&
+      filters.workplaceType === "all" &&
+      filters.minSalary === 0 &&
+      filters.benefits.length === 0 &&
+      filters.sortBy === "default" &&
+      filters.freshness === "all" &&
+      !filters.directAtsOnly &&
+      !filters.transparentPayOnly &&
+      Boolean(filters.worldwideOnly) === Boolean(initialWorldwideOnly) &&
+      !filters.lowCompetitionOnly &&
+      !filters.publicSectorOnly &&
+      filters.sector === "all" &&
+      filters.eligibility === "all" &&
+      filters.languageReq === "all" &&
+      filters.deadlineUrgency === "all"
+    );
+  }, [filters, initialQuery, initialCompany, initialLocation, initialCategory, initialTag, initialWorldwideOnly]);
+
+  // High-performance on-demand search & filtering without transferring the whole repository upfront
+  useEffect(() => {
+    if (isInitialFilterState) {
+      setJobs(initialJobs);
+      return;
+    }
+
+    let isCancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const params = new URLSearchParams();
+        if (filters.query) params.set("search", filters.query);
+        if (filters.company) params.set("company", filters.company);
+        if (filters.location) params.set("location", filters.location);
+        if (filters.category && filters.category !== "all") params.set("category", filters.category);
+        if (filters.workplaceType && filters.workplaceType !== "all") params.set("workplace", filters.workplaceType);
+        if (filters.minSalary > 0) params.set("salary", String(filters.minSalary));
+        if (filters.benefits.length > 0) params.set("benefits", filters.benefits.join(","));
+        if (filters.tags.length > 0) params.set("tags", filters.tags.join(","));
+        if (filters.sortBy && filters.sortBy !== "default") params.set("sort", filters.sortBy);
+        if (filters.freshness && filters.freshness !== "all") params.set("freshness", filters.freshness);
+        if (filters.directAtsOnly) params.set("directAtsOnly", "true");
+        params.set("limit", "100");
+
+        const res = await fetch(`/api/jobs?${params.toString()}`);
+        if (res.ok && !isCancelled) {
+          const data = await res.json();
+          if (Array.isArray(data.jobs)) {
+            setJobs(data.jobs);
+          }
+        }
+      } catch (err) {
+        console.warn("Filter fetch notice:", err);
+      }
+    }, 250);
+
+    return () => {
+      isCancelled = true;
+      clearTimeout(timer);
+    };
+  }, [filters, isInitialFilterState, initialJobs]);
 
   const updateFilters = (updates: Partial<FilterState>) => {
     const nextFilters = { ...filters, ...updates };
@@ -165,7 +202,7 @@ export function JobBoardClient({
   const handleRefreshJobs = async () => {
     setIsSyncing(true);
     try {
-      const res = await fetch(`/api/jobs?sync=true&refresh=true&_t=${Date.now()}`);
+      const res = await fetch(`/api/jobs?sync=true&refresh=true&limit=100&_t=${Date.now()}`);
       if (res.ok) {
         const data = await res.json();
         if (data.jobs && Array.isArray(data.jobs)) {

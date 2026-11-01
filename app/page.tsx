@@ -17,15 +17,15 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Edge ISR caching: revalidate every 2 minutes at the Edge to eliminate serverless compute costs and bandwidth spikes
+export const revalidate = 120;
 
 export default function Home() {
   // In serverless environments, cron (/api/jobs/sync) handles scheduled scraping.
   if (!process.env.VERCEL && !process.env.AWS_LAMBDA_FUNCTION_NAME) {
     triggerBackgroundSyncIfStale();
   }
-  const allJobs = getAllJobs(true);
+  const allJobs = getAllJobs();
   const topSchemas = allJobs.slice(0, 10).map((job) => generateJobPostingSchema(job));
 
   return (
@@ -66,7 +66,7 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Master Client Job Board */}
+      {/* Master Client Job Board - Initial slice of 100 jobs minimizes HTML RSC payload from 97MB to ~130KB */}
       <Suspense
         fallback={
           <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-neutral-400">
@@ -75,7 +75,7 @@ export default function Home() {
           </div>
         }
       >
-        <JobBoardClient initialJobs={allJobs} />
+        <JobBoardClient initialJobs={allJobs.slice(0, 100)} />
       </Suspense>
 
       {/* AI-SEO Structured Knowledge & Market Authority Section */}

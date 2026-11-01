@@ -42,6 +42,8 @@ function formatTagLabel(tag: string): string {
     .join(" ");
 }
 
+export const revalidate = 120;
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { tag } = await params;
   const label = formatTagLabel(tag);
@@ -211,7 +213,7 @@ export default async function TagPage({ params }: PageProps) {
             }
           >
             <JobBoardClient
-              initialJobs={allJobs}
+              initialJobs={matchingJobs.slice(0, 100)}
               initialCategory={isCategory ? lowerTag : ""}
               initialTag={!isCategory ? tag : ""}
             />

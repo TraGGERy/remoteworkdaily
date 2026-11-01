@@ -13,6 +13,8 @@ interface PageProps {
   params: Promise<{ location: string }>;
 }
 
+export const revalidate = 120;
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { location } = await params;
   const decodedLoc = decodeURIComponent(location).replace(/-/g, " ");
@@ -185,7 +187,7 @@ export default async function LocationPage({ params }: PageProps) {
             }
           >
             <JobBoardClient
-              initialJobs={allJobs}
+              initialJobs={matchingJobs.slice(0, 100)}
               initialLocation={decodedLoc}
             />
           </Suspense>

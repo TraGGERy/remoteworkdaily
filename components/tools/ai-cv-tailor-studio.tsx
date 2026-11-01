@@ -160,7 +160,7 @@ Bachelor of Science in Computer Science | State University | 2019`
 
   // Fetch top active jobs from platform so user can pick any live listing
   useEffect(() => {
-    fetch("/api/jobs")
+    fetch("/api/jobs?limit=30")
       .then((r) => r.json())
       .then((data) => {
         if (Array.isArray(data.jobs)) {

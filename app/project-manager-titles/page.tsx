@@ -52,8 +52,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 120;
 
 export default function ProjectManagerTitlesPage() {
   const allJobs = getAllJobs();
@@ -341,7 +340,7 @@ export default function ProjectManagerTitlesPage() {
             }
           >
             <JobBoardClient
-              initialJobs={allJobs}
+              initialJobs={matchingJobs.slice(0, 100)}
               initialQuery="Project Manager"
             />
           </Suspense>

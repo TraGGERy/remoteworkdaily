@@ -66,8 +66,9 @@ export async function GET() {
     });
   });
 
-  // Individual Job Pages
-  jobs.forEach((job) => {
+  // Individual Job Pages (Index top 2,000 freshest active jobs to stay lean, ultra-fast, and prevent crawler bandwidth floods)
+  const sitemapJobs = jobs.slice(0, 2000);
+  sitemapJobs.forEach((job) => {
     urls.push(
       `<url><loc>${baseUrl}/jobs/${job.id}/${job.slug}</loc><lastmod>${new Date(job.postedAt).toISOString()}</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>`
     );
@@ -81,7 +82,7 @@ ${urls.join("\n")}
   return new Response(sitemap, {
     headers: {
       "Content-Type": "application/xml; charset=utf-8",
-      "Cache-Control": "s-maxage=3600, stale-while-revalidate",
+      "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
     },
   });
 }

@@ -25,6 +25,8 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
+export const revalidate = 120;
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const companyJobs = getJobsByCompanySlug(slug);
@@ -326,7 +328,7 @@ export default async function CompanyHubPage({ params }: PageProps) {
             }
           >
             <JobBoardClient
-              initialJobs={allJobs}
+              initialJobs={companyJobs}
               initialCompany={slug}
             />
           </Suspense>

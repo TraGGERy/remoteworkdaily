@@ -64,12 +64,42 @@ export async function GET(request: Request) {
 
   // Lightweight mode for UI counters (e.g. onboarding "N matching jobs") — avoids shipping the full payload
   if (searchParams.get("countOnly") === "true") {
-    return NextResponse.json({ count: filtered.length, syncedAt: new Date().toISOString() });
+    return NextResponse.json(
+      { count: filtered.length, syncedAt: new Date().toISOString() },
+      {
+        headers: {
+          "Cache-Control": shouldSync || shouldRefresh
+            ? "no-cache, no-store, must-revalidate"
+            : "public, s-maxage=60, stale-while-revalidate=300",
+        },
+      }
+    );
   }
 
-  return NextResponse.json({
-    count: filtered.length,
-    jobs: filtered,
-    syncedAt: new Date().toISOString(),
-  });
+  // Bandwidth & latency optimization: paginate results (default 50, max 250)
+  const pageParam = searchParams.get("page");
+  const limitParam = searchParams.get("limit");
+  const page = Math.max(1, Number(pageParam) || 1);
+  const limit = limitParam ? Math.min(Math.max(1, Number(limitParam)), 250) : 50;
+
+  const offset = (page - 1) * limit;
+  const paginatedJobs = filtered.slice(offset, offset + limit);
+
+  return NextResponse.json(
+    {
+      count: filtered.length,
+      page,
+      limit,
+      totalPages: Math.ceil(filtered.length / limit),
+      jobs: paginatedJobs,
+      syncedAt: new Date().toISOString(),
+    },
+    {
+      headers: {
+        "Cache-Control": shouldSync || shouldRefresh
+          ? "no-cache, no-store, must-revalidate"
+          : "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
+  );
 }
