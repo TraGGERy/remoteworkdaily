@@ -1,0 +1,82 @@
+[
+  {
+    "id": "lead_stripe_abandoned_1",
+    "email": "lindanyamoto04@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "weekly",
+    "target_roles": ["Remote Specialist", "Support", "Operations"],
+    "created_at": "2026-10-28T23:40:48.000Z",
+    "updated_at": "2026-10-28T23:40:48.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_2",
+    "email": "victorsampson98@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "lifetime",
+    "target_roles": ["Software Engineer", "Full Stack Developer", "Tech"],
+    "created_at": "2026-10-26T06:57:12.000Z",
+    "updated_at": "2026-10-26T06:57:12.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_3",
+    "email": "jonahv482@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "weekly",
+    "target_roles": ["Remote Specialist", "Developer", "Support"],
+    "created_at": "2026-10-22T21:16:02.000Z",
+    "updated_at": "2026-10-22T21:16:02.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_4",
+    "email": "tolabashiru@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "monthly",
+    "target_roles": ["Data Analyst", "Product Manager", "Tech"],
+    "created_at": "2026-10-22T19:36:19.000Z",
+    "updated_at": "2026-10-22T19:36:19.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_5",
+    "email": "preciousmatemamadumo@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "monthly",
+    "target_roles": ["Marketing", "Content", "Remote Specialist"],
+    "created_at": "2026-10-22T12:44:39.000Z",
+    "updated_at": "2026-10-22T12:44:39.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_6",
+    "email": "mhel9006@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "weekly",
+    "target_roles": ["Customer Support", "Virtual Assistant", "Operations"],
+    "created_at": "2026-10-20T02:04:20.000Z",
+    "updated_at": "2026-10-20T02:04:20.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_7",
+    "email": "abohfelix4@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "weekly",
+    "target_roles": ["Developer", "Tech Support", "Remote"],
+    "created_at": "2026-10-17T21:17:27.000Z",
+    "updated_at": "2026-10-17T21:17:27.000Z"
+  },
+  {
+    "id": "lead_stripe_abandoned_8",
+    "email": "melnyatara@gmail.com",
+    "source": "onboarding_abandoned_checkout",
+    "status": "new",
+    "selected_plan": "monthly",
+    "target_roles": ["Project Manager", "Operations", "Remote"],
+    "created_at": "2026-10-13T22:48:22.000Z",
+    "updated_at": "2026-10-13T22:48:22.000Z"
+  }
+]

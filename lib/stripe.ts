@@ -21,6 +21,7 @@ export interface CheckoutParams {
   cancelUrl: string;
   mlVisitorId?: string;
   mlSessionId?: string;
+  couponId?: string;
 }
 
 export async function createJobPostingCheckoutSession(params: CheckoutParams) {
@@ -136,6 +137,7 @@ export interface CandidateCheckoutParams {
   cancelUrl: string;
   mlVisitorId?: string;
   mlSessionId?: string;
+  couponId?: string;
 }
 
 /**
@@ -175,6 +177,8 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
     line_items: [lineItem],
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
+    allow_promotion_codes: !params.couponId ? true : undefined,
+    ...(params.couponId ? { discounts: [{ coupon: params.couponId }] } : {}),
     metadata: {
       type: metadataType,
       planId: plan.id,

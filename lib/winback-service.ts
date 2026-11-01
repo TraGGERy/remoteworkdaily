@@ -38,7 +38,7 @@ export function generateWinBackEmailHtml(params: {
         ${escapeHtml(j.company)} â€¢ ${escapeHtml(j.location || "100% Remote Anywhere")}
         ${j.salary ? ` â€¢ <strong style="color: #0f172a;">${escapeHtml(j.salary)}</strong>` : ""}
       </div>
-      <a href="${appUrl}/onboarding?retake=true&utm_source=winback&utm_medium=email" style="display: inline-block; font-size: 12px; font-weight: 600; color: #2563eb; text-decoration: none;">
+      <a href="${appUrl}/checkout/winback?email=${encodeURIComponent(lead.email)}&plan=${lead.selected_plan || "monthly"}&coupon=winback50&utm_source=winback&utm_medium=email" style="display: inline-block; font-size: 12px; font-weight: 600; color: #2563eb; text-decoration: none;">
         Unlock Direct Portal Link &rarr;
       </a>
     </div>
@@ -67,7 +67,7 @@ export function generateWinBackEmailHtml(params: {
     ${jobsListHtml}
 
     <div style="text-align: center; margin-top: 28px; margin-bottom: 24px;">
-      <a href="${appUrl}/onboarding?retake=true&utm_source=winback_cta&utm_medium=email" style="background-color: #0f172a; color: #ffffff; font-weight: 700; font-size: 14px; text-decoration: none; padding: 14px 28px; border-radius: 12px; display: inline-block;">
+      <a href="${appUrl}/checkout/winback?email=${encodeURIComponent(lead.email)}&plan=${lead.selected_plan || "monthly"}&coupon=winback50&utm_source=winback_cta&utm_medium=email" style="background-color: #0f172a; color: #ffffff; font-weight: 700; font-size: 14px; text-decoration: none; padding: 14px 28px; border-radius: 12px; display: inline-block;">
         Unlock All Matches & Apply Direct (50% Off)
       </a>
     </div>
