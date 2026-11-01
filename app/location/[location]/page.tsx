@@ -188,6 +188,7 @@ export default async function LocationPage({ params }: PageProps) {
           >
             <JobBoardClient
               initialJobs={matchingJobs.slice(0, 100)}
+              initialTotalCount={matchingJobs.length}
               initialLocation={decodedLoc}
             />
           </Suspense>

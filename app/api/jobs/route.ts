@@ -9,12 +9,13 @@ export const maxDuration = 60;
 
 let isBackgroundSyncing = false;
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
+export async function GET(request?: Request) {
+  const searchParams = request ? new URL(request.url).searchParams : new URLSearchParams();
 
   const shouldSync = searchParams.get("sync") === "true";
   const shouldRefresh = shouldSync || searchParams.get("refresh") === "true" || searchParams.has("_t");
-  const query = searchParams.get("search") || "";
+  const query = searchParams.get("search") || searchParams.get("query") || "";
+  const company = searchParams.get("company") || "";
   const location = searchParams.get("location") || "";
   const category = searchParams.get("category") || "";
   const minSalary = Number(searchParams.get("salary")) || 0;
@@ -22,8 +23,18 @@ export async function GET(request: Request) {
   const tags = searchParams.get("tags") ? searchParams.get("tags")!.split(",") : [];
   const sortBy = (searchParams.get("sort") as FilterState["sortBy"]) || "default";
   const freshness = (searchParams.get("freshness") as FilterState["freshness"]) || "all";
-  const directAtsOnly = searchParams.get("directAtsOnly") === "true";
+  const directAtsOnly = searchParams.get("directAtsOnly") === "true" || searchParams.get("direct") === "true";
+  const transparentPayOnly = searchParams.get("transparent") === "true";
+  const worldwideOnly = searchParams.get("worldwide") === "true";
+  const lowCompetitionOnly = searchParams.get("lowcomp") === "true";
+  const publicSectorOnly = searchParams.get("public_sector") === "true";
+  const sector = (searchParams.get("sector") as FilterState["sector"]) || "all";
+  const eligibility = (searchParams.get("eligibility") as FilterState["eligibility"]) || "all";
+  const languageReq = (searchParams.get("language_req") as FilterState["languageReq"]) || "all";
+  const deadlineUrgency = (searchParams.get("deadline") as FilterState["deadlineUrgency"]) || "all";
   const workplace = (searchParams.get("workplace") as FilterState["workplaceType"]) || undefined;
+  const tasksOnly = searchParams.get("tasksOnly") === "true" || category === "tasks";
+  const taskType = searchParams.get("taskType") || undefined;
 
   // 1. Explicit on-demand sync from "Check for New Jobs" button
   if (shouldSync && !isBackgroundSyncing) {
@@ -51,6 +62,7 @@ export async function GET(request: Request) {
   const allJobs = getAllJobs(shouldRefresh || shouldSync);
   const filtered = filterJobs(allJobs, {
     query,
+    company,
     location,
     category,
     workplaceType: workplace,
@@ -60,6 +72,16 @@ export async function GET(request: Request) {
     sortBy,
     freshness,
     directAtsOnly,
+    transparentPayOnly,
+    worldwideOnly,
+    lowCompetitionOnly,
+    publicSectorOnly,
+    sector,
+    eligibility,
+    languageReq,
+    deadlineUrgency,
+    tasksOnly,
+    taskType,
   });
 
   // Lightweight mode for UI counters (e.g. onboarding "N matching jobs") — avoids shipping the full payload

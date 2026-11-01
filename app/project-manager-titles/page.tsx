@@ -341,6 +341,7 @@ export default function ProjectManagerTitlesPage() {
           >
             <JobBoardClient
               initialJobs={matchingJobs.slice(0, 100)}
+              initialTotalCount={matchingJobs.length}
               initialQuery="Project Manager"
             />
           </Suspense>

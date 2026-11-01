@@ -214,6 +214,7 @@ export default async function TagPage({ params }: PageProps) {
           >
             <JobBoardClient
               initialJobs={matchingJobs.slice(0, 100)}
+              initialTotalCount={matchingJobs.length}
               initialCategory={isCategory ? lowerTag : ""}
               initialTag={!isCategory ? tag : ""}
             />

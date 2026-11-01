@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "/:all*(svg|jpg|png|webp|ico|woff|woff2)",
+        source: "/:all*\\.(svg|jpg|png|webp|ico|woff|woff2)",
         headers: [
           {
             key: "Cache-Control",

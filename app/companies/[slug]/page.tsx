@@ -329,6 +329,7 @@ export default async function CompanyHubPage({ params }: PageProps) {
           >
             <JobBoardClient
               initialJobs={companyJobs}
+              initialTotalCount={companyJobs.length}
               initialCompany={slug}
             />
           </Suspense>

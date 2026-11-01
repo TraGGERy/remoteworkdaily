@@ -253,6 +253,7 @@ export default function WorldwideRemoteJobsPage() {
           >
             <JobBoardClient
               initialJobs={worldwideJobs.slice(0, 100)}
+              initialTotalCount={worldwideJobs.length}
               initialWorldwideOnly={true}
             />
           </Suspense>

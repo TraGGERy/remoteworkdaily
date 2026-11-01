@@ -276,6 +276,7 @@ export default function RemoteJobsForIntrovertsPage() {
           >
             <JobBoardClient
               initialJobs={introvertJobs.slice(0, 100)}
+              initialTotalCount={introvertJobs.length}
               initialCategory="dev"
             />
           </Suspense>

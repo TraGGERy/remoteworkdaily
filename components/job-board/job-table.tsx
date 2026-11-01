@@ -26,9 +26,9 @@ export function JobTable({
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState<number>(45);
 
-  const [prevJobsLength, setPrevJobsLength] = useState(jobs.length);
-  if (jobs.length !== prevJobsLength) {
-    setPrevJobsLength(jobs.length);
+  const [prevJobs, setPrevJobs] = useState(jobs);
+  if (jobs !== prevJobs) {
+    setPrevJobs(jobs);
     setVisibleCount(45);
   }
 

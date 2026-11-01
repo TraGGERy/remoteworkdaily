@@ -13,6 +13,7 @@ import { useSubscription } from "@/components/auth/subscription-context";
 
 interface JobBoardClientProps {
   initialJobs: Job[];
+  initialTotalCount?: number;
   initialCategory?: string;
   initialTag?: string;
   initialLocation?: string;
@@ -23,6 +24,7 @@ interface JobBoardClientProps {
 
 export function JobBoardClient({
   initialJobs,
+  initialTotalCount,
   initialCategory = "",
   initialTag = "",
   initialLocation = "",
@@ -36,6 +38,7 @@ export function JobBoardClient({
   const { openUpgradeModal } = useSubscription();
 
   const [jobs, setJobs] = useState<Job[]>(initialJobs);
+  const [totalCount, setTotalCount] = useState<number | null>(initialTotalCount ?? null);
   const [prevInitialJobs, setPrevInitialJobs] = useState(initialJobs);
   if (initialJobs !== prevInitialJobs) {
     setPrevInitialJobs(initialJobs);
@@ -95,7 +98,10 @@ export function JobBoardClient({
   // High-performance on-demand search & filtering without transferring the whole repository upfront
   useEffect(() => {
     if (isInitialFilterState) {
-      setJobs(initialJobs);
+      setJobs((prev) => (prev === initialJobs ? prev : initialJobs));
+      if (typeof initialTotalCount === "number") {
+        setTotalCount(initialTotalCount);
+      }
       return;
     }
 
@@ -113,7 +119,15 @@ export function JobBoardClient({
         if (filters.tags.length > 0) params.set("tags", filters.tags.join(","));
         if (filters.sortBy && filters.sortBy !== "default") params.set("sort", filters.sortBy);
         if (filters.freshness && filters.freshness !== "all") params.set("freshness", filters.freshness);
-        if (filters.directAtsOnly) params.set("directAtsOnly", "true");
+        if (filters.directAtsOnly) params.set("direct", "true");
+        if (filters.transparentPayOnly) params.set("transparent", "true");
+        if (filters.worldwideOnly) params.set("worldwide", "true");
+        if (filters.lowCompetitionOnly) params.set("lowcomp", "true");
+        if (filters.publicSectorOnly) params.set("public_sector", "true");
+        if (filters.sector && filters.sector !== "all") params.set("sector", filters.sector);
+        if (filters.eligibility && filters.eligibility !== "all") params.set("eligibility", filters.eligibility);
+        if (filters.languageReq && filters.languageReq !== "all") params.set("language_req", filters.languageReq);
+        if (filters.deadlineUrgency && filters.deadlineUrgency !== "all") params.set("deadline", filters.deadlineUrgency);
         params.set("limit", "100");
 
         const res = await fetch(`/api/jobs?${params.toString()}`);
@@ -121,6 +135,9 @@ export function JobBoardClient({
           const data = await res.json();
           if (Array.isArray(data.jobs)) {
             setJobs(data.jobs);
+          }
+          if (typeof data.count === "number") {
+            setTotalCount(data.count);
           }
         }
       } catch (err) {
@@ -132,7 +149,7 @@ export function JobBoardClient({
       isCancelled = true;
       clearTimeout(timer);
     };
-  }, [filters, isInitialFilterState, initialJobs]);
+  }, [filters, isInitialFilterState, initialJobs, initialTotalCount]);
 
   const updateFilters = (updates: Partial<FilterState>) => {
     const nextFilters = { ...filters, ...updates };
@@ -208,6 +225,9 @@ export function JobBoardClient({
         if (data.jobs && Array.isArray(data.jobs)) {
           setJobs(data.jobs);
         }
+        if (typeof data.count === "number") {
+          setTotalCount(data.count);
+        }
       }
     } catch (err) {
       console.error("Job feed refresh failed:", err);
@@ -219,6 +239,10 @@ export function JobBoardClient({
   const filteredJobs = useMemo(() => {
     return filterJobs(jobs, filters);
   }, [jobs, filters]);
+
+  const displayedTotalResults = isInitialFilterState && typeof initialTotalCount === "number"
+    ? initialTotalCount
+    : (totalCount ?? filteredJobs.length);
 
   return (
     <div className="w-full">
@@ -241,7 +265,7 @@ export function JobBoardClient({
         filters={filters}
         onUpdateFilters={updateFilters}
         onResetFilters={handleResetFilters}
-        totalResults={filteredJobs.length}
+        totalResults={displayedTotalResults}
       />
 
       {/* Candidate Early-Bird Hunter Pass (One-Time Payment Upgrade) */}

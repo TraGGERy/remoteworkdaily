@@ -75,7 +75,7 @@ export default function Home() {
           </div>
         }
       >
-        <JobBoardClient initialJobs={allJobs.slice(0, 100)} />
+        <JobBoardClient initialJobs={allJobs.slice(0, 100)} initialTotalCount={allJobs.length} />
       </Suspense>
 
       {/* AI-SEO Structured Knowledge & Market Authority Section */}
