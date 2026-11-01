@@ -169,7 +169,7 @@ export async function POST(request: Request) {
         companyName,
         userEmail,
         addOns: addOns || {},
-        successUrl: `${appUrl}/?posted=true`,
+        successUrl: `${appUrl}/thanks?session_id={CHECKOUT_SESSION_ID}&posted=true&jobId=${jobId}`,
         cancelUrl: `${appUrl}/hire-remotely?cancelled=true`,
         mlVisitorId,
         mlSessionId,

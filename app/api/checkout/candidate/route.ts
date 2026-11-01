@@ -61,7 +61,7 @@ export async function POST(request: Request) {
       const session = await createCandidateSubscriptionCheckoutSession({
         email: cleanEmail,
         planId: planId as CandidatePlanId,
-        successUrl: `${appUrl}/?subscription=success&plan=${planId}`,
+        successUrl: `${appUrl}/thanks?session_id={CHECKOUT_SESSION_ID}&subscription=success&plan=${planId}`,
         cancelUrl: `${appUrl}/?subscription=cancelled`,
         mlVisitorId,
         mlSessionId,
