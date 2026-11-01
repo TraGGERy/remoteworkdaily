@@ -97,7 +97,6 @@ export async function createJobPostingCheckoutSession(params: CheckoutParams) {
   const session = await stripe.checkout.sessions.create(
     {
       mode: "payment",
-      payment_method_types: ["card"],
       customer_email: params.userEmail,
       line_items: lineItems,
       success_url: params.successUrl,
@@ -172,7 +171,6 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
 
   const sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
     mode: isSubscription ? "subscription" : "payment",
-    payment_method_types: ["card"],
     customer_email: params.email,
     line_items: [lineItem],
     success_url: params.successUrl,
@@ -380,7 +378,6 @@ export async function createJobBoostCheckoutSession(params: {
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    payment_method_types: ["card"],
     customer_email: params.userEmail,
     line_items: [lineItem],
     success_url: params.successUrl,

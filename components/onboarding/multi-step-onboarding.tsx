@@ -434,10 +434,13 @@ export function MultiStepOnboarding() {
       clearStorageProgress();
 
       // 2. Trigger Stripe checkout session
-      const promptEmail = typeof window !== "undefined"
+      const storedEmail = typeof window !== "undefined"
+        ? localStorage.getItem("remotework_user_email") || localStorage.getItem("remotework_candidate_email")
+        : null;
+      const promptEmail = (!userEmail && !storedEmail && typeof window !== "undefined")
         ? window.prompt("Enter your email address for Pro Access & Receipts:")
         : null;
-      const email = userEmail || promptEmail || "candidate@example.com";
+      const email = userEmail || storedEmail || promptEmail || "candidate@example.com";
 
       const checkoutRes = await fetch("/api/checkout/candidate", {
         method: "POST",
