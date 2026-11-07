@@ -1124,6 +1124,8 @@ export function CareerHoundOnboardingFlow() {
                     <button
                       type="button"
                       onClick={handleContinueClick}
+                      data-ml-goal="checkout_click"
+                      data-ml-goal-plan={state.selectedPricingPlan}
                       disabled={isProcessingCheckout}
                       className="w-full py-4 px-6 rounded-xl text-base font-bold bg-slate-950 text-white hover:bg-slate-800 active:scale-[0.99] transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
                     >
@@ -1253,6 +1255,8 @@ export function CareerHoundOnboardingFlow() {
               <button
                 type="submit"
                 disabled={isProcessingCheckout}
+                data-ml-goal="checkout_click"
+                data-ml-goal-plan={state.selectedPricingPlan}
                 className="w-full py-3 rounded-xl font-bold bg-slate-950 text-white hover:bg-slate-800 transition-all cursor-pointer flex items-center justify-center gap-2 text-sm"
               >
                 <Lock className="w-4 h-4" />

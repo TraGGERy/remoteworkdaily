@@ -99,6 +99,7 @@ export async function createJobPostingCheckoutSession(params: CheckoutParams) {
     {
       mode: "payment",
       customer_email: params.userEmail,
+      client_reference_id: `ml_${params.mlVisitorId || ''}__${params.mlSessionId || ''}`,
       line_items: lineItems,
       success_url: params.successUrl,
       cancel_url: params.cancelUrl,
@@ -174,6 +175,7 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
   const sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
     mode: isSubscription ? "subscription" : "payment",
     customer_email: params.email,
+    client_reference_id: `ml_${params.mlVisitorId || ''}__${params.mlSessionId || ''}`,
     line_items: [lineItem],
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,

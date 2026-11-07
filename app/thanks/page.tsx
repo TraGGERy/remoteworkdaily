@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { CheckCircle2, ArrowRight, Sparkles, ShieldCheck, Briefcase } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
+import { CANDIDATE_PRICING, CandidatePlanId, JOB_POSTING_PRICING } from "@/lib/constants";
 
 function ThanksContent() {
   const searchParams = useSearchParams();
@@ -25,9 +26,34 @@ function ThanksContent() {
       refreshSubscription?.();
     }
 
-    // 2. Track conversion event in Minilytics
+    // 2. Track conversion event in Minilytics with monetary attribution payload
     if (typeof window !== "undefined" && window.minilytics) {
-      window.minilytics("goal", "purchase_completed");
+      const resolvedPlan = plan || (isEmployer ? "job_post" : undefined);
+      const amountParam = searchParams.get("amount");
+      let resolvedAmount: number | undefined = amountParam ? parseFloat(amountParam) : undefined;
+
+      if (resolvedAmount === undefined || isNaN(resolvedAmount)) {
+        if (isEmployer) {
+          resolvedAmount = JOB_POSTING_PRICING.basePrice;
+        } else if (plan && CANDIDATE_PRICING.plans[plan as CandidatePlanId]) {
+          resolvedAmount = CANDIDATE_PRICING.plans[plan as CandidatePlanId].price;
+        } else if (isSubscription) {
+          resolvedAmount = CANDIDATE_PRICING.plans.pro_monthly.price;
+        }
+      }
+
+      const resolvedCurrency = searchParams.get("currency") || "USD";
+
+      const payload: { amount?: number; currency?: string; plan?: string } = {};
+      if (resolvedAmount !== undefined && !isNaN(resolvedAmount)) {
+        payload.amount = resolvedAmount;
+        payload.currency = resolvedCurrency;
+      }
+      if (resolvedPlan) {
+        payload.plan = resolvedPlan;
+      }
+
+      window.minilytics("goal", "purchase_completed", Object.keys(payload).length > 0 ? payload : undefined);
     }
   }, [sessionId, plan, isSubscription, isEmployer, simulateSubscription, refreshSubscription]);
 

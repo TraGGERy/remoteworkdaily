@@ -218,7 +218,7 @@ export function ProPricingCards() {
                 <button
                   type="button"
                   disabled={isLoading}
-                  data-ml-goal="pricing_cta"
+                  data-ml-goal="checkout_click"
                   data-ml-goal-plan={p.id}
                   onClick={(e) => {
                     e.stopPropagation();
