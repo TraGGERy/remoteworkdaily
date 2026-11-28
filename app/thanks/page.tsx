@@ -16,13 +16,18 @@ function ThanksContent() {
   const { simulateSubscription, refreshSubscription } = useSubscription();
 
   useEffect(() => {
-    // 1. Immediately activate pro state locally for instant UX unlock
+    const hasStripeSessionId = Boolean(sessionId && /^cs_[a-zA-Z0-9_]+$/.test(sessionId));
+
+    // 1. Only activate optimistic local pro state when returning from a Stripe Checkout session (session_id=cs_...)
+    // Otherwise rely strictly on server-confirmed refreshSubscription() to prevent URL query bypasses.
     if (isSubscription || plan) {
-      if (typeof window !== "undefined") {
-        localStorage.setItem("remotework_active_subscription", "true");
-        localStorage.setItem("rwd_onboarding_completed", "true");
+      if (hasStripeSessionId) {
+        if (typeof window !== "undefined") {
+          localStorage.setItem("remotework_active_subscription", "true");
+          localStorage.setItem("rwd_onboarding_completed", "true");
+        }
+        simulateSubscription(true, plan || "pro_monthly");
       }
-      simulateSubscription(true, plan || "pro_monthly");
       refreshSubscription?.();
     }
 

@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createCandidateSubscriptionCheckoutSession } from "@/lib/stripe";
+import { createCandidateSubscriptionCheckoutSession, getAppBaseUrl } from "@/lib/stripe";
 import { CANDIDATE_PRICING, CandidatePlanId } from "@/lib/constants";
 import { saveCandidatePass } from "@/lib/candidate-passes-repository";
 import { notifyPaymentReceived } from "@/lib/telegram";
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const cleanEmail = email.toLowerCase().trim();
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   const isLiveStripe = Boolean(stripeKey && !stripeKey.includes("placeholder"));
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = getAppBaseUrl();
 
   try {
     const jar = await cookies();

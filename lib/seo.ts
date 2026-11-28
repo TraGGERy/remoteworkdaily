@@ -3,9 +3,35 @@ import { LocationEligibility } from "./domain/catalog";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com";
 
+const DIRECT_ATS_HOST_PATTERN =
+  /(?:greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|myworkdayjobs\.com|smartrecruiters\.com|breezy\.hr|recruitee\.com|bamboohr\.com|icims\.com|jobvite\.com)/i;
+
+function hasDirectAtsUrl(job: Job): boolean {
+  const url = typeof job.applyUrl === "string" ? job.applyUrl.trim() : "";
+  if (!url) return false;
+  if (DIRECT_ATS_HOST_PATTERN.test(url)) return true;
+  if (job.atsProvider && job.atsProvider !== "direct") return true;
+  if (job.source === "ats" || job.isDirectCompanyPost) return true;
+  return false;
+}
+
+function resolveEmploymentType(job: Job): string {
+  if (job.isTask || job.category === "tasks" || Boolean(job.taskType)) {
+    return "CONTRACTOR";
+  }
+  const haystack = `${job.title || ""} ${(job.tags || []).join(" ")}`.toLowerCase();
+  if (/\b(intern|internship)\b/.test(haystack)) return "INTERN";
+  if (/\b(part[- ]?time)\b/.test(haystack)) return "PART_TIME";
+  if (/\b(contract|contractor|freelance|gig|bounty|temporary)\b/.test(haystack)) {
+    return "CONTRACTOR";
+  }
+  return "FULL_TIME";
+}
+
 export function generateJobPostingSchema(job: Job) {
   const validThroughDate = new Date(new Date(job.postedAt).getTime() + 60 * 24 * 3600 * 1000).toISOString();
   const locationObj = new LocationEligibility(job.location, job.workplaceType);
+  const isDirectApply = hasDirectAtsUrl(job);
 
   const schema: Record<string, unknown> = {
     "@context": "https://schema.org/",
@@ -19,8 +45,8 @@ export function generateJobPostingSchema(job: Job) {
     },
     datePosted: job.postedAt,
     validThrough: validThroughDate,
-    employmentType: "FULL_TIME",
-    directApply: true,
+    employmentType: resolveEmploymentType(job),
+    ...(isDirectApply ? { directApply: true } : {}),
     image: [`${SITE_URL}/api/og/job?id=${job.id}`],
     hiringOrganization: {
       "@type": "Organization",
@@ -121,18 +147,6 @@ export function generateWebsiteSchema() {
           urlTemplate: `${SITE_URL}/?search={search_term_string}`,
         },
         "query-input": "required name=search_term_string",
-      },
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "WebPage",
-      name: "Remote Work Daily — Verified Remote Jobs with Transparent Pay",
-      url: SITE_URL,
-      isAccessibleForFree: false,
-      hasPart: {
-        "@type": "WebPageElement",
-        isAccessibleForFree: false,
-        "cssSelector": ".paywall-blurred-jobs",
       },
     },
     {

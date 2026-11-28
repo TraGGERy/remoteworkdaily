@@ -5,6 +5,7 @@ import Link from "next/link";
 import { SignInButton } from "@clerk/nextjs";
 import { useSubscription } from "@/components/auth/subscription-context";
 import { useAppAuth } from "@/components/auth/auth-provider";
+import { getTrackedJob, recordJobApplication } from "@/lib/candidate-tracker";
 import { ExternalLink, Lock, Sparkles, CheckCircle2, UserCheck, Zap } from "lucide-react";
 
 const DAILY_FREE_APPLY_LIMIT = 3;
@@ -41,8 +42,11 @@ function recordFreeApplyId(jobId: string): string[] {
 
 interface GatedApplyActionProps {
   jobId: string;
+  jobSlug?: string;
   jobTitle: string;
   company: string;
+  location?: string;
+  salaryText?: string;
   applyUrl: string;
   variant?: "header" | "floating" | "inline";
   isEarlyAccess?: boolean;
@@ -54,7 +58,11 @@ interface GatedApplyActionProps {
 
 export function GatedApplyAction({
   jobId,
+  jobSlug,
+  jobTitle,
   company,
+  location,
+  salaryText,
   applyUrl,
   variant = "inline",
   isEarlyAccess = false,
@@ -69,6 +77,10 @@ export function GatedApplyAction({
 
   useEffect(() => {
     setFreeAppliedIds(getFreeAppliedIds());
+    const tracked = getTrackedJob(jobId);
+    if (tracked && tracked.status !== "saved") {
+      setHasApplied(true);
+    }
   }, [jobId]);
 
   const taskActionText = isTask ? (payoutType === "bounty" ? "Claim Bounty" : "Start Task") : "Apply directly";
@@ -82,6 +94,15 @@ export function GatedApplyAction({
 
   const handleApplyClick = () => {
     setHasApplied(true);
+    recordJobApplication({
+      jobId,
+      slug: jobSlug,
+      title: jobTitle,
+      company,
+      location,
+      salaryText,
+      applyUrl,
+    });
     if (!hasActiveSubscription && !isEarlyAccess && !isTask) {
       const updated = recordFreeApplyId(jobId);
       setFreeAppliedIds(updated);

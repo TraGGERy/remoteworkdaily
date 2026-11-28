@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     "verified hr emails",
     "zero ghost jobs remote",
     "remote tasks micro-gigs rlhf bounties",
-    "hire remote engineers plaid ach",
+    "transparent remote salary bands",
     "remote job board features",
   ],
   openGraph: {
@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Platform Features — Direct ATS Scraper, AI CV Tailor & 6-Hour Early Alerts",
     description:
-      "Hourly ATS ingestion, 6-hour early telegram alerts, AI CV tailor studio, zero ghost jobs, verified micro-gigs, and flat-rate employer hiring rails.",
+      "Hourly ATS ingestion, 6-hour early telegram alerts, AI CV tailor studio, zero ghost jobs, verified micro-gigs, and transparent candidate plans starting at $2.99.",
     images: ["https://remoteworkdaily.com/api/og"],
   },
 };
@@ -84,21 +84,21 @@ export default function FeaturesPage() {
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     description:
-      "Enterprise-grade remote job discovery and hiring rails featuring hourly direct ATS scraping across Greenhouse, Lever, Ashby, and Workable, 6-hour early telegram alerts, AI CV tailoring, 60-day ghost-job eviction, and employer direct hiring rails with Plaid ACH.",
+      "Remote job discovery platform featuring hourly direct ATS scraping across Greenhouse, Lever, Ashby, and Workable, 6-hour early telegram alerts, AI CV tailoring, 60-day ghost-job eviction, and transparent candidate-first plans ($2.99 7-Day Starter Pass, $9.99/mo Pro, $29.99 Lifetime).",
     featureList: [
       "Hourly Direct ATS Job Ingestion (Greenhouse, Lever, Ashby, Workable)",
       "6-Hour Early Access & Instant Telegram Push Alerts",
       "AI Resume & CV Tailor Studio with STAR bullet rewriting & PDF Export",
       "60-Day Zero-Ghost-Job Eviction & Automated URL Health Verification",
       "Verified Micro-Gigs, RLHF AI Evaluation & Instant Remote Tasks",
-      "Employer Direct Hiring Rail with Flat-Fee $249 Posting & Plaid ACH Checkout",
+      "Transparent Candidate Pricing ($2.99 7-Day Starter Pass, $9.99/mo Pro, $29.99 Lifetime)",
     ],
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "USD",
-      lowPrice: "6.99",
-      highPrice: "249.00",
-      offerCount: "4",
+      lowPrice: "2.99",
+      highPrice: "29.99",
+      offerCount: "3",
     },
   };
 
@@ -107,7 +107,7 @@ export default function FeaturesPage() {
     "@type": "ItemList",
     name: "Remote Work Daily Core Capabilities & Architecture",
     description:
-      "Six proprietary architectural pillars giving candidates and employers an unfair advantage in remote hiring.",
+      "Six architectural pillars giving remote job seekers direct access to verified openings and transparent pricing.",
     numberOfItems: 6,
     itemListElement: [
       {
@@ -153,10 +153,10 @@ export default function FeaturesPage() {
       {
         "@type": "ListItem",
         position: 6,
-        name: "Employer Direct Hiring Rail & Plaid ACH Checkout",
+        name: "Transparent Candidate Pricing & 7-Day Guarantee",
         description:
-          "Flat $249 30-day listing with zero agency commissions, Google Jobs schema, and Plaid ACH payments.",
-        url: "https://remoteworkdaily.com/hire-remotely",
+          "Start free with 3 direct applies daily, or unlock full access with a $2.99 7-Day Starter Pass (no auto-renew), $9.99/mo Monthly Pro, or $29.99 Lifetime Access.",
+        url: "https://remoteworkdaily.com/pricing",
       },
     ],
   };
@@ -207,10 +207,10 @@ export default function FeaturesPage() {
       },
       {
         "@type": "Question",
-        name: "How do employers post remote jobs, and what payment rails are supported?",
+        name: "What does Remote Work Daily Pro cost, and is there a refund guarantee?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "Employers can post a verified remote role at /hire-remotely for a flat fee of $249 for 30 days with zero recruiter commissions. Postings are automatically structured with Google Jobs JobPosting schema and syndicated across our candidate network. We support credit/debit card checkout via Stripe and low-friction direct bank account payments via Plaid ACH.",
+          text: "You can browse verified openings and use up to 3 free direct applies daily at no cost. Paid candidate plans are simple and transparent: a $2.99 one-time 7-Day Starter Pass (no auto-renew), $9.99/mo Monthly Pro, or $29.99 one-time Lifetime Access—all backed by a 7-day 1-click money-back guarantee.",
         },
       },
     ],
@@ -264,14 +264,14 @@ export default function FeaturesPage() {
               href="/pro"
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-bold text-base hover:bg-neutral-800 dark:hover:bg-neutral-100 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
-              <span>Unlock Pro (From $6.99/wk)</span>
+              <span>7-Day Starter Pass ($2.99 One-Time)</span>
               <Zap className="w-4 h-4 fill-current text-amber-400 dark:text-amber-500" />
             </Link>
             <Link
-              href="/hire-remotely"
+              href="/pricing"
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-semibold text-base hover:bg-neutral-50 dark:hover:bg-neutral-800 active:scale-95 transition-all"
             >
-              Post a Remote Job ($249)
+              View Pricing ($2.99 – $29.99)
             </Link>
           </div>
 
@@ -465,7 +465,7 @@ export default function FeaturesPage() {
                       href="/pro"
                       className="w-full py-2.5 px-4 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-md"
                     >
-                      <span>Unlock Pro Alerts ($6.99/wk)</span>
+                      <span>Unlock 7-Day Pass ($2.99)</span>
                       <Zap className="w-3.5 h-3.5 fill-current text-amber-400 dark:text-amber-500" />
                     </Link>
                   </div>
@@ -641,62 +641,62 @@ export default function FeaturesPage() {
               </div>
             </div>
 
-            {/* Pillar 6: Employer Direct Hiring Rail & Plaid ACH Checkout */}
+            {/* Pillar 6: Transparent Candidate Pricing & 7-Day Refund Protection */}
             <div className="p-6 sm:p-8 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-sm hover:border-neutral-300 dark:hover:border-neutral-700 transition-all">
               <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
                 <div className="space-y-4 max-w-2xl">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-coral-50 dark:bg-red-950/50 text-[#FF4742] text-xs font-bold uppercase tracking-wider border border-red-200 dark:border-red-900/40">
-                    <Briefcase className="w-3.5 h-3.5" />
-                    <span>Pillar 6: Employer Infrastructure</span>
+                    <CreditCard className="w-3.5 h-3.5" />
+                    <span>Pillar 6: Candidate-First Pricing</span>
                   </div>
                   <h3 className="text-2xl font-black text-neutral-900 dark:text-white">
-                    Employer Direct Hiring Rail &amp; Plaid ACH Checkout
+                    Transparent Candidate Pricing &amp; Zero Auto-Renew Traps
                   </h3>
                   <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                    Traditional tech recruiting agencies extract a 20% to 30% commission on the first year’s salary ($20,000–$40,000 per hire). Remote Work Daily offers a <strong className="text-neutral-900 dark:text-white">flat $249 30-day listing</strong> with zero recruiter fees, automatic Google Jobs schema syndication, direct ATS redirection, and instant payment rails via Stripe or Plaid ACH direct bank transfer.
+                    Job seekers shouldn&apos;t get locked into $40+/month subscriptions just to find verified openings. Remote Work Daily gives everyone <strong className="text-neutral-900 dark:text-white">3 free direct applies daily</strong>, plus a <strong className="text-neutral-900 dark:text-white">$2.99 one-time 7-Day Starter Pass</strong> (no auto-renew), <strong className="text-neutral-900 dark:text-white">$9.99/mo Monthly Pro</strong>, or <strong className="text-neutral-900 dark:text-white">$29.99 Lifetime Access</strong>.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>$249 flat fee for full 30 days (zero success fees or hidden cuts)</span>
+                      <span>$2.99 7-Day Starter Pass — one-time, zero auto-renewal</span>
                     </div>
                     <div className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>Stripe Cards + Plaid ACH direct bank transfers</span>
+                      <span>$9.99/mo Monthly Pro with 1-click cancellation anytime</span>
                     </div>
                     <div className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>Automated Google Jobs JobPosting structured data generation</span>
+                      <span>$29.99 Lifetime Access — pay once, keep perpetual access</span>
                     </div>
                     <div className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>Direct applicant routing to your Greenhouse/Lever/Ashby URL</span>
+                      <span>Backed by our 7-day 1-click 100% money-back guarantee</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="md:w-64 shrink-0 flex flex-col justify-center gap-3 p-5 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60 text-center">
                   <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-                    Flat Employer Rate
+                    7-Day Starter Pass
                   </div>
-                  <div className="text-3xl font-black text-[#FF4742]">$249</div>
+                  <div className="text-3xl font-black text-[#FF4742]">$2.99</div>
                   <div className="text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
-                    Save $15,000+ per hire compared to traditional contingency recruiters.
+                    One-time pass with no auto-renew. Or $9.99/mo &amp; $29.99 Lifetime.
                   </div>
                   <div className="pt-2 flex flex-col gap-2">
                     <Link
-                      href="/hire-remotely"
+                      href="/pro"
                       className="w-full py-2.5 px-4 rounded-lg bg-[#FF4742] hover:bg-[#e03a35] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                     >
-                      <Briefcase className="w-3.5 h-3.5" />
-                      <span>Post a Role ($249)</span>
+                      <Zap className="w-3.5 h-3.5 fill-current" />
+                      <span>Get 7-Day Pass ($2.99)</span>
                     </Link>
                     <Link
                       href="/pricing"
                       className="w-full py-2 px-3 rounded-lg bg-white dark:bg-neutral-700 border border-neutral-200 dark:border-neutral-600 text-xs font-semibold text-neutral-700 dark:text-neutral-200 hover:bg-neutral-100 transition-colors"
                     >
-                      Compare Employer Plans
+                      Compare All Plans
                     </Link>
                   </div>
                 </div>
@@ -833,28 +833,28 @@ export default function FeaturesPage() {
                     Candidate Pricing
                   </td>
                   <td className="p-4 sm:p-5 bg-red-50/30 dark:bg-red-950/10 text-emerald-600 dark:text-emerald-400 font-bold">
-                    100% Free Core | Pro Sprint from $6.99/wk
+                    Free Core (3 applies/day) | $2.99 7-Day Pass • $9.99/mo • $29.99 Lifetime
                   </td>
                   <td className="p-4 sm:p-5 text-neutral-600 dark:text-neutral-400">
                     $39.99 to $79.99 / month
                   </td>
                   <td className="p-4 sm:p-5 text-neutral-600 dark:text-neutral-400">
-                    Free (costs factored into employer commission)
+                    Free (limited to agency-represented roles)
                   </td>
                 </tr>
 
                 <tr>
                   <td className="p-4 sm:p-5 font-bold text-neutral-900 dark:text-white">
-                    Employer Pricing
+                    Auto-Renewal &amp; Refund Policy
                   </td>
                   <td className="p-4 sm:p-5 bg-red-50/30 dark:bg-red-950/10 text-[#FF4742] font-black">
-                    $249 Flat 30 Days (0% commission, Plaid ACH)
+                    No auto-renew on $2.99 Pass + 7-day 1-click refund
                   </td>
                   <td className="p-4 sm:p-5 text-neutral-600 dark:text-neutral-400">
-                    $500 to $3,000+ via pay-per-click bidding
+                    Auto-renewing monthly subscriptions
                   </td>
                   <td className="p-4 sm:p-5 text-neutral-600 dark:text-neutral-400">
-                    20%–30% of 1st year salary ($20,000–$40,000)
+                    N/A (recruiter-controlled process)
                   </td>
                 </tr>
               </tbody>
@@ -973,7 +973,7 @@ export default function FeaturesPage() {
                   href="/pro"
                   className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all border border-white/10 active:scale-95"
                 >
-                  Unlock Pro ($6.99/wk)
+                  7-Day Pass ($2.99)
                 </Link>
                 <Link
                   href="/tools/cv-tailor"
@@ -984,31 +984,31 @@ export default function FeaturesPage() {
               </div>
             </div>
 
-            {/* Employer CTA track */}
+            {/* Transparent pricing & methodology track */}
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-800/80 text-xs font-bold text-emerald-400">
-                <Briefcase className="w-3 h-3" />
-                <span>FOR HIRING MANAGERS</span>
+                <ShieldCheck className="w-3 h-3" />
+                <span>TRANSPARENT CANDIDATE PLANS</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-black leading-tight text-white">
-                Hire Verified Senior Talent Without 25% Fees
+                Start Free, or Unlock Full Access from $2.99
               </h3>
               <p className="text-sm text-neutral-300 leading-relaxed">
-                Post your remote role for a predictable $249 flat fee. Syndicated to Google Jobs with direct applicant flow into your ATS and Plaid ACH checkout.
+                Try 3 free direct applies every day, grab a $2.99 one-time 7-Day Starter Pass with zero auto-renew, go Monthly Pro at $9.99/mo, or unlock Lifetime Access for $29.99.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link
-                  href="/hire-remotely"
+                  href="/pricing"
                   className="px-5 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-neutral-950 font-black text-xs transition-all shadow-md active:scale-95 flex items-center gap-1.5"
                 >
-                  <span>Post a Remote Role ($249)</span>
+                  <span>Compare Candidate Plans</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </Link>
                 <Link
-                  href="/pricing"
+                  href="/about"
                   className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all border border-white/10 active:scale-95"
                 >
-                  View Employer Pricing
+                  Read Our Verification Methodology
                 </Link>
               </div>
             </div>

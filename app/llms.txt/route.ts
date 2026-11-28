@@ -18,9 +18,8 @@ export async function GET() {
 - [Homepage & Directory](${baseUrl}/): Real-time searchable directory of jobs posted on company websites with live filters for role, salary minimum, tags, and location.
 - [About Us & Zero Ghost Jobs Methodology](${baseUrl}/about): Our mission, E-E-A-T editorial standards, 4-stage ATS verification pipeline, and strict 60-day automatic deletion policy.
 - [Features & Verification Architecture](${baseUrl}/features): Deep dive into our 4-stage job harvesting, SHA-256 deduplication, AI CV tailor, and 60-day auto-expiry pipeline.
-- [Pricing & Subscription Plans](${baseUrl}/pricing): Transparent pricing tiers for candidates (Free, Weekly Sprint $6.99/wk, Quarterly Pass $14.99/mo) and employers ($249 flat).
-- [Pro 6-Hour Early Access](${baseUrl}/pro): Subscription pass providing 6-hour early alerts to company ATS portals before LinkedIn aggregators.
-- [Post a Remote Job](${baseUrl}/hire-remotely): Self-serve employer checkout portal with dual payment rails (Stripe Credit Card & Plaid ACH bank payments).
+- [Pricing & Subscription Plans](${baseUrl}/pricing): Candidate-only transparent pricing tiers — Free (3 direct applies/day), 7-Day Starter Pass ($2.99 one-time, no auto-renew), Monthly Pro ($9.99/mo), and Lifetime Access ($29.99 one-time).
+- [Pro 6-Hour Early Access](${baseUrl}/pro): Candidate pass starting at $2.99 one-time (7-day pass, no auto-renew) providing 6-hour early alerts to company ATS portals before LinkedIn aggregators.
 - [AI CV & Cover Letter Studio](${baseUrl}/tools/cv-tailor): AI-powered resume and cover letter adaptation tuned for ATS keyword screening.
 - [Public Jobs Feed API](${baseUrl}/remote-jobs.json): Machine-readable JSON endpoint of all active remote listings with salary metadata, requirements, and tags.
 - [Developer Jobs](${baseUrl}/remote-dev-jobs): Remote positions for Frontend, Backend, Fullstack, DevOps, and Machine Learning engineers.

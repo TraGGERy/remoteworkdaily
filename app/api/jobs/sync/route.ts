@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { runDailyJobIngestionPipeline } from "@/lib/scrapers/orchestrator";
 import { getAllJobs } from "@/lib/jobs-repository";
 import { canSyncInterval } from "@/lib/sync-tracker";
@@ -22,15 +23,25 @@ async function handleSync(request: Request) {
     const targetParam = url.searchParams.get("target");
     const targetCount = targetParam ? Math.min(Math.max(parseInt(targetParam, 10) || 5000, 50), 70000) : 5000;
 
-    // 1. Production Cron / Admin Authorization Check
+    // 1. Production Cron / Admin Authorization Check (fail closed if CRON_SECRET is unset)
     const cronSecret = process.env.CRON_SECRET;
-    if (cronSecret && process.env.NODE_ENV === "production") {
+    if (process.env.NODE_ENV === "production") {
+      if (!cronSecret) {
+        return NextResponse.json(
+          { error: "Unauthorized: CRON_SECRET is not configured in production" },
+          { status: 401 }
+        );
+      }
+
       const authHeader = request.headers.get("authorization");
       const customHeader = request.headers.get("x-cron-secret");
+      const queryKey = url.searchParams.get("key");
       const isAuthorized =
-        authHeader === `Bearer ${cronSecret}` || customHeader === cronSecret;
+        authHeader === `Bearer ${cronSecret}` ||
+        customHeader === cronSecret ||
+        queryKey === cronSecret;
 
-      if (!isAuthorized && !url.searchParams.get("key")) {
+      if (!isAuthorized) {
         return NextResponse.json(
           { error: "Unauthorized: Invalid or missing CRON_SECRET token" },
           { status: 401 }
@@ -81,6 +92,8 @@ async function handleSync(request: Request) {
       apifyActorId: actorId,
       apifyConfig: inputConfig,
     });
+
+    revalidatePath("/");
 
     return NextResponse.json({
       success: true,

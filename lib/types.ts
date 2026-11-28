@@ -92,6 +92,7 @@ export interface FilterState {
   tags: string[];
   sortBy: "default" | "date" | "salary" | "views" | "applied" | "hot" | "benefits";
   freshness?: "all" | "1h" | "6h" | "24h" | "7d";
+  experienceLevel?: "all" | "entry" | "mid" | "senior";
   directAtsOnly?: boolean;
   transparentPayOnly?: boolean;
   worldwideOnly?: boolean;

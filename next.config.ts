@@ -2,6 +2,17 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   compress: true,
+  outputFileTracingExcludes: {
+    "/**": [
+      "./data/medical-aid-pool.json",
+      "./data/mini-jobs-pool.json",
+      "./input_videos/**",
+      "./output_videos/**",
+      "./tiktok_job_seeker_clips/**",
+      "./debug_previews/**",
+      "./scripts/**",
+    ],
+  },
   images: {
     unoptimized: true,
   },

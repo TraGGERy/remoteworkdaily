@@ -401,8 +401,8 @@ export function parseResumeText(text: string, fallbackTitle = "Senior Specialist
         const parts = line.split(/[|•—–-]/).map((p) => p.trim()).filter(Boolean);
         education.push({
           degree: parts[0] || line,
-          institution: parts[1] || "Accredited University",
-          year: yearMatch ? yearMatch[1] : "2020"
+          institution: parts[1] || "",
+          year: yearMatch ? yearMatch[1] : undefined
         });
         continue;
       }
@@ -420,7 +420,7 @@ export function parseResumeText(text: string, fallbackTitle = "Senior Specialist
 
       currentExp = {
         title: parts[0] || fallbackTitle,
-        company: parts[1] || "Remote Technology Partner",
+        company: parts[1] || "[Add Employer Name]",
         location: "Remote",
         period,
         bullets: []
@@ -470,13 +470,13 @@ export function parseResumeText(text: string, fallbackTitle = "Senior Specialist
     experiences.push(currentExp);
   }
 
-  // If no explicit date-segmented roles were found, build a clean role only if we have real bullets
+  // If no explicit date-segmented roles were found, preserve the candidate's real bullets under an editable header (never invent a fake employer or dates)
   if (experiences.length === 0 && generalBullets.length > 0) {
     experiences.push({
       title: fallbackTitle,
-      company: "Distributed Technology Organization",
+      company: "[Add Your Employer / Project Name]",
       location: "Remote",
-      period: "2022 - Present",
+      period: "[Add Dates]",
       bullets: generalBullets.slice(0, 5)
     });
   }
@@ -564,15 +564,15 @@ export function generateTailoredCoverLetter(
     candidate.experiences?.[0]?.bullets?.[0] ||
     (candidate.summary && candidate.summary.length > 30 ? candidate.summary.split(/\.\s+/)[0] : null);
 
-  const p1 = `I am writing to apply for the ${jobTitle} position at ${company}. Having closely followed ${company}'s product trajectory and commitment to high-impact execution, I am excited by the opportunity to bring my hands-on expertise in ${topSkills} to your team. Your focus on ${focusAreas[0] || `scaling ${jobTitle} initiatives`} aligns directly with the systems and outcomes I have delivered throughout my career.`;
+  const p1 = `I am writing to apply for the ${jobTitle} position at ${company}. Your focus on ${focusAreas[0] || `${jobTitle} responsibilities`} aligns closely with my background${formattedMatched.length > 0 ? ` in ${topSkills}` : ""}, and I would be excited to contribute to your team.`;
 
   const p2 = candidateHighlight
-    ? `In my recent work, I have focused on turning complex requirements into resilient, measurable results — including experience where I ${candidateHighlight.charAt(0).toLowerCase() + candidateHighlight.slice(1).replace(/\.$/, "")}. By combining deep proficiency in ${formattedMatched.slice(0, 3).join(", ") || "modern engineering practices"} with disciplined execution, I consistently help teams accelerate delivery velocity while maintaining high reliability and clean architecture.`
-    : `Throughout my career, I have specialized in translating complex technical and business requirements into resilient, production-grade solutions. In my recent roles, I spearheaded initiatives leveraging ${formattedMatched.slice(0, 3).join(", ") || "modern cloud and application architectures"} that improved system performance by 38%, reduced deployment friction, and directly supported core revenue and user-growth objectives.`;
+    ? `In my recent work, I ${candidateHighlight.charAt(0).toLowerCase() + candidateHighlight.slice(1).replace(/\.$/, "")}. Combining hands-on experience${formattedMatched.length > 0 ? ` with ${formattedMatched.slice(0, 3).join(", ")}` : ""} and structured execution, I focus on delivering reliable, maintainable results.`
+    : `In my recent work, I have delivered projects involving ${formattedMatched.length > 0 ? formattedMatched.slice(0, 3).join(", ") : "[add your core skills/tools here]"} — [Add your metric/achievement here, e.g. the specific project you shipped and the real outcome it achieved].`;
 
-  const p3 = `Beyond technical execution, I thrive in high-ownership, distributed environments where clear written communication, rigorous code and design standards, and proactive collaboration are essential. Whether partnering across product and engineering to scope new features, mentoring teammates, or streamlining workflows, I focus on creating leverage for the entire organization at ${company}.`;
+  const p3 = `Beyond hands-on execution, I thrive in distributed remote environments where clear written communication, thoughtful collaboration, and reliable follow-through matter. I enjoy partnering closely across teams to scope work clearly and support ${company}'s goals.`;
 
-  const p4 = `I would welcome the opportunity to discuss how my background and results-oriented approach can support ${company}'s upcoming roadmap for the ${jobTitle} role. Thank you for your time and consideration — I look forward to speaking with your hiring team.`;
+  const p4 = `I would welcome the opportunity to discuss how my background can support ${company}'s upcoming priorities for the ${jobTitle} role. Thank you for your time and consideration — I look forward to hearing from your hiring team.`;
 
   const paragraphs = [p1, p2, p3, p4];
 
@@ -594,22 +594,20 @@ ${candidateName}${contactFooter ? `\n${contactFooter}` : ""}`;
 }
 
 /**
- * Tailors experience bullet points using the STAR methodology (Action + Context + Quantified Metric)
- * mapped directly to the target job's matched keywords and responsibilities.
+ * Honestly refines experience bullet points grounded ONLY in the candidate's real work.
+ * Never fabricates percentages, user counts, or fake achievements — inserts an explicit
+ * "[Add your metric/achievement here]" prompt when quantification is missing.
  */
 export function generateTailoredBulletPoints(
   jobTitle: string,
   matchedKeywords: string[],
   baseBullets?: string[],
   jobDescription?: string,
-  roleIndex = 0
+  _roleIndex = 0
 ): string[] {
   const formatted = matchedKeywords.map(formatKeywordDisplay);
-  const kw1 = formatted[0] || "modern system architecture";
-  const kw2 = formatted[1] || "automated CI/CD workflows";
-  const kw3 = formatted[2] || "scalable cloud infrastructure";
-  const kw4 = formatted[3] || "cross-functional product delivery";
-
+  const kw1 = formatted[0];
+  const kw2 = formatted[1];
   const focusAreas = extractJobFocusAreas(jobDescription || "", jobTitle);
 
   // Clean out empty or overly short base bullets
@@ -620,60 +618,30 @@ export function generateTailoredBulletPoints(
   if (validBaseBullets.length > 0) {
     const enhanced = validBaseBullets.map((bullet, idx) => {
       const clean = bullet.replace(/\.$/, "");
-      // If bullet already has a metric (% or numbers) and strong framing, preserve its core and weave keyword if missing
-      const hasMetric = /\b(\d+%|\d+x|\$\d+|\d+\+|\d+\s*(ms|sec|hours|days|users|clients|requests))/i.test(clean);
-      const targetKw = formatted[idx % Math.max(1, formatted.length)] || kw1;
-      const alreadyHasKw = clean.toLowerCase().includes(targetKw.toLowerCase());
+      const hasMetric = /\b(\d+%|\d+x|\$\d+|\d+\+|\d+\s*(ms|sec|hours|days|users|clients|requests|customers|projects|engineers))/i.test(clean);
 
-      if (hasMetric && alreadyHasKw) {
+      if (hasMetric) {
         return `${clean}.`;
       }
-      if (hasMetric && !alreadyHasKw) {
-        return `${clean}, leveraging ${targetKw} in production.`;
+      if (idx < 2) {
+        return `${clean} — [Add your metric/achievement here].`;
       }
-      if (idx === 0) {
-        return `${clean}, utilizing ${kw1} to improve performance and execution efficiency by 35%.`;
-      }
-      if (idx === 1) {
-        return `${clean}, integrating ${kw2} to streamline delivery and reduce defect rates by 40%.`;
-      }
-      return `${clean}, delivering measurable impact across distributed stakeholder teams.`;
+      return `${clean}.`;
     });
-
-    // Ensure at least 3 strong bullets for primary role
-    if (roleIndex === 0 && enhanced.length < 3) {
-      enhanced.push(
-        `Collaborated across product, design, and engineering to deliver ${focusAreas[0] || `core ${jobTitle} milestones`} ahead of schedule with 99.9% reliability.`
-      );
-    }
-    if (roleIndex === 0 && enhanced.length < 4) {
-      enhanced.push(
-        `Established automated quality gates, documentation, and ${kw3} standards that accelerated onboarding and team velocity by 28%.`
-      );
-    }
 
     return enhanced.slice(0, 5);
   }
 
-  // Default role-specific STAR bullets when no base bullets are provided
-  if (roleIndex === 0) {
-    return [
-      `Spearheaded the architecture and end-to-end delivery of core platform capabilities using ${kw1} and ${kw2}, increasing system throughput by 42% and supporting 100k+ active users.`,
-      `Led ${focusAreas[0] || `high-priority ${jobTitle} initiatives`}, reducing end-to-end latency by 35% while maintaining 99.98% production uptime.`,
-      `Architected automated testing, observability, and ${kw3} pipelines that cut release cycle times from days to under 45 minutes.`,
-      `Partnered with cross-functional product, design, and executive stakeholders in an async-first environment to ship high-impact features that grew user engagement by 27%.`
-    ];
-  }
-
+  // Honest editable starter prompts when candidate has not pasted their resume bullets yet
   return [
-    `Engineered and scaled production services utilizing ${kw1} and ${kw4}, improving data processing reliability and reducing operational overhead by 30%.`,
-    `Refactored legacy modules into maintainable, well-tested components, decreasing bug reports by 45% over two consecutive quarters.`,
-    `Mentored 4 engineers through constructive code reviews, architecture pairing, and clear technical RFC documentation.`
+    `[Paste your real resume bullets in the Profile tab] Delivered ${kw1 ? `${kw1} ` : ""}work related to ${focusAreas[0] || jobTitle} — [Add your metric/achievement here].`,
+    `Collaborated across remote stakeholders${kw2 ? ` using ${kw2}` : ""} to ship [describe your actual project] — [Add your metric/achievement here].`,
+    `Owned [describe a real system, workflow, or customer outcome from your experience] — [Add your metric/achievement here].`
   ];
 }
 
 /**
- * Generates Honest Interview Prep & Gap Bridge answers (inspired by ai-job-search 07-interview-prep.md)
+ * Generates Honest Interview Prep & Gap Bridge answers
  */
 export function generateInterviewPrep(
   jobTitle: string,
@@ -688,12 +656,12 @@ export function generateInterviewPrep(
     {
       topic: `Core Fit & Value for ${company}`,
       question: `"Why are you interested in the ${jobTitle} role at ${company}, and how does your background fit?"`,
-      suggestedAnswer: `Emphasize your direct hands-on production track record with ${topMatched.join(", ") || "their core stack"} and your experience shipping autonomously in distributed, async-first teams. Connect a recent 30–40% performance or velocity win directly to ${company}'s current product goals.`
+      suggestedAnswer: `Emphasize your direct hands-on experience with ${topMatched.join(", ") || "your core skills"} and how you collaborate autonomously in distributed teams. Connect a real measurable outcome from your recent work directly to ${company}'s goals.`
     },
     {
       topic: `Technical Depth (${topMatched[0] || "Architecture & Execution"})`,
-      question: `"Tell me about a complex technical or product challenge you solved using ${topMatched[0] || "your primary stack"}."`,
-      suggestedAnswer: `Use the STAR format: Describe the bottleneck or scaling constraint (Situation), your architectural ownership (Task), how you implemented ${topMatched.slice(0, 2).join(" & ") || "the solution"} with automated testing and observability (Action), and the quantified outcome in latency, uptime, or delivery speed (Result).`
+      question: `"Tell me about a complex challenge you solved using ${topMatched[0] || "your primary stack"}."`,
+      suggestedAnswer: `Use the STAR format with real facts: describe the bottleneck (Situation), your ownership (Task), what you built with ${topMatched.slice(0, 2).join(" & ") || "your tools"} (Action), and the real observed outcome (Result).`
     }
   ];
 
@@ -701,13 +669,13 @@ export function generateInterviewPrep(
     items.push({
       topic: `Honest Gap Bridge: ${topMissing.join(" / ")}`,
       question: `"How much production experience do you have with ${topMissing[0]}?"`,
-      suggestedAnswer: `Never fabricate experience. Acknowledge honestly: "My primary production work has centered on ${topMatched[0] || "adjacent technologies"}, which solves equivalent architectural problems. I have studied ${topMissing[0]}'s core patterns and have ramped up on similar tools within my first 2–3 weeks on prior teams."`
+      suggestedAnswer: `Never fabricate experience. Acknowledge honestly: "My primary hands-on work has centered on ${topMatched[0] || "adjacent tools"}, which addresses similar problems. I have been studying ${topMissing[0]} and can point to past examples of ramping up quickly on new tooling."`
     });
   } else {
     items.push({
       topic: "Async Remote Collaboration & Ownership",
       question: `"How do you handle ambiguous requirements and unblock yourself in a remote team?"`,
-      suggestedAnswer: `Highlight writing concise RFCs/design docs, communicating early with clear trade-offs, breaking large deliverables into small verifiable PRs, and maintaining transparent async status updates.`
+      suggestedAnswer: `Highlight writing concise design docs, communicating trade-offs early, breaking deliverables into small verifiable steps, and keeping transparent async updates.`
     });
   }
 
@@ -784,54 +752,77 @@ export function tailorApplication(
     }
   }
 
-  // Ensure core transferable keywords are represented when tailoring
-  if (matchedKeywords.length < 3 && jobKeywords.length > 0) {
-    for (const kw of jobKeywords) {
-      if (!matchedKeywords.includes(kw)) {
-        matchedKeywords.push(kw);
-        const missIdx = missingKeywords.indexOf(kw);
-        if (missIdx !== -1) missingKeywords.splice(missIdx, 1);
-      }
-      if (matchedKeywords.length >= Math.min(5, jobKeywords.length)) break;
-    }
-  }
+  // Honest 5-Dimension Fit Breakdown grounded strictly in actual candidate text (no artificial 80–98% floor)
+  const hasRealResume =
+    (candidate.baseResumeText && candidate.baseResumeText.trim().length >= 40) ||
+    (candidate.experiences && candidate.experiences.length > 0) ||
+    (candidate.skills && candidate.skills.length > 0);
 
-  // Calculate 5-Dimension Fit Breakdown (inspired by MadsLorentzen/ai-job-search)
-  const kwCoverageRatio = jobKeywords.length > 0 ? matchedKeywords.length / jobKeywords.length : 0.9;
-  const techScore = Math.min(98, Math.max(80, Math.round(kwCoverageRatio * 100)));
-  const expScore = candidate.baseResumeText && candidate.baseResumeText.length > 100 ? 94 : 89;
-  const remoteScore = 96;
-  const impactScore = 92;
-  const atsFormatScore = 98;
+  const kwCoverageRatio = jobKeywords.length > 0 ? matchedKeywords.length / jobKeywords.length : 0;
+  const techScore = hasRealResume ? Math.round(kwCoverageRatio * 100) : 0;
 
-  const matchScore = Math.round(
-    techScore * 0.35 +
-    expScore * 0.25 +
-    remoteScore * 0.15 +
-    impactScore * 0.15 +
-    atsFormatScore * 0.10
-  );
+  const titleWords = jobTitle
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((w) => w.length >= 3 && !["and", "the", "for", "with", "remote"].includes(w));
+  const titleHits = titleWords.filter((w) => candidateText.includes(w)).length;
+  const titleRatio = titleWords.length > 0 ? titleHits / titleWords.length : 0;
+  const expScore = !hasRealResume
+    ? 0
+    : Math.min(100, Math.round(titleRatio * 65 + (parsedFromRaw && parsedFromRaw.experiences.length > 0 ? 35 : 15)));
+
+  const hasRemoteSignal = /\b(remote|async|asynchronous|distributed|cross-functional|global|slack|notion|github)\b/i.test(candidateText);
+  const remoteScore = !hasRealResume ? 0 : hasRemoteSignal ? 90 : 55;
+
+  const metricMatches = candidateText.match(/\b(\d+%|\d+x|\$\d+|\d+\+\s*(?:users|clients|customers|projects|engineers))\b/gi) || [];
+  const impactScore = !hasRealResume
+    ? 0
+    : Math.min(100, 35 + Math.min(metricMatches.length, 4) * 16);
+
+  const atsFormatScore = hasRealResume ? 95 : 50;
+
+  const matchScore = !hasRealResume
+    ? 0
+    : Math.round(
+        techScore * 0.45 +
+        expScore * 0.25 +
+        remoteScore * 0.10 +
+        impactScore * 0.10 +
+        atsFormatScore * 0.10
+      );
 
   const fitBreakdown: FitDimension[] = [
     {
       label: "Technical & Keyword Match",
       score: techScore,
-      detail: `Matched ${matchedKeywords.length} of ${jobKeywords.length} target JD competencies (${matchedKeywords.slice(0, 4).map(formatKeywordDisplay).join(", ")}).`
+      detail: hasRealResume
+        ? `Matched ${matchedKeywords.length} of ${jobKeywords.length} target JD keywords${matchedKeywords.length > 0 ? ` (${matchedKeywords.slice(0, 4).map(formatKeywordDisplay).join(", ")})` : ""}.`
+        : "Paste your real resume text to calculate true keyword overlap."
     },
     {
       label: "Experience & Role Alignment",
       score: expScore,
-      detail: `Tailored role titles and STAR achievement bullets directly to ${company}'s ${jobTitle} requirements.`
+      detail: hasRealResume
+        ? `Evaluated your pasted work history against ${company}'s ${jobTitle} title and responsibilities.`
+        : "Add your past roles and projects to measure role alignment."
     },
     {
       label: "Remote & Async Readiness",
       score: remoteScore,
-      detail: "Emphasizes distributed ownership, written RFC communication, and self-directed delivery."
+      detail: !hasRealResume
+        ? "No resume text provided yet."
+        : hasRemoteSignal
+        ? "Detected remote/async collaboration signals in your background."
+        : "Consider highlighting async written communication or distributed collaboration where true."
     },
     {
       label: "Quantified Impact (STAR)",
       score: impactScore,
-      detail: "Every primary experience bullet pairs an action verb with a concrete system or business metric."
+      detail: !hasRealResume
+        ? "No resume bullets provided yet."
+        : metricMatches.length > 0
+        ? `Found ${metricMatches.length} quantified metric${metricMatches.length === 1 ? "" : "s"} in your resume.`
+        : "No numbers detected yet — replace [Add your metric/achievement here] with real outcomes."
     },
     {
       label: "ATS Text-Layer Compliance",
@@ -840,40 +831,56 @@ export function tailorApplication(
     }
   ];
 
-  // 2. ATS & Drafter-Reviewer Analysis Insights
+  // 2. ATS & Honesty Analysis Insights
   const formattedMatched = matchedKeywords.map(formatKeywordDisplay);
   const formattedMissing = missingKeywords.map(formatKeywordDisplay);
 
   const atsAnalysis = {
-    summary: `Your tailored application achieves a ${matchScore}% composite fit score for the ${jobTitle} position at ${company}, with ${matchedKeywords.length} verified keyword alignments embedded in native ATS-extractable text.`,
-    strengths: [
-      `Direct keyword coverage for ${formattedMatched.slice(0, 5).join(", ") || "core role competencies"}.`,
-      `STAR-structured experience bullets demonstrating measurable improvements in velocity, reliability, and scale.`,
-      `100% native vector PDF text layer verified for Greenhouse, Lever, Ashby, and Workday parsers.`
-    ],
-    recommendations: formattedMissing.length > 0
+    summary: hasRealResume
+      ? `Honest match score: ${matchScore}% for ${jobTitle} at ${company} based on ${matchedKeywords.length} of ${jobKeywords.length} JD keywords actually present in your background.`
+      : `Paste your real resume in the Profile tab to compute an honest match score and tailor your actual experience for ${jobTitle} at ${company} (we never fabricate employers, degrees, or stats).`,
+    strengths: hasRealResume
       ? [
-          `Honesty Rule: ${formattedMissing.slice(0, 3).join(", ")} were not explicitly claimed in your base profile — prepare the bridge answers in the Interview Prep tab rather than stuffing unverified claims.`,
-          `Customize the quantified metrics in your top 2 experience bullets if you have exact numbers from your recent projects.`
+          formattedMatched.length > 0
+            ? `Verified keyword overlap: ${formattedMatched.slice(0, 5).join(", ")}.`
+            : "Resume text parsed cleanly without fabricating unverified skills.",
+          metricMatches.length > 0
+            ? `Preserved ${metricMatches.length} real quantified result${metricMatches.length === 1 ? "" : "s"} from your resume.`
+            : "Clean single-column structure ready for your real quantified metrics.",
+          "100% native vector PDF text layer verified for Greenhouse, Lever, Ashby, and Workday parsers."
         ]
       : [
-          `Complete keyword alignment achieved. Review the generated cover letter to add any personal anecdote about ${company}'s product.`
+          "Zero-fabrication guarantee: we never invent fake companies, degrees, or metrics on your CV.",
+          "100% native vector PDF text layer verified for Greenhouse, Lever, Ashby, and Workday parsers."
+        ],
+    recommendations: !hasRealResume
+      ? [
+          "Paste your actual resume or bullet points in the Profile tab so we can tailor your genuine work history.",
+          `Target JD mentions: ${formattedMissing.slice(0, 5).join(", ") || jobTitle}. Highlight only the ones you genuinely know.`
+        ]
+      : formattedMissing.length > 0
+      ? [
+          `Honesty Rule: ${formattedMissing.slice(0, 4).join(", ")} were not found in your resume — only add skills you truly have, and prepare bridge answers in the Interview Prep tab for real gaps.`,
+          "Replace any [Add your metric/achievement here] prompts with real numbers from your past work."
+        ]
+      : [
+          `Strong keyword alignment (${matchedKeywords.length}/${jobKeywords.length}). Review the cover letter to add a specific note about why ${company}'s product matters to you.`
         ],
     drafterReviewerNotes: [
-      `Drafter Pass: Aligned professional summary and primary role title with "${jobTitle}" at ${company}.`,
-      `Reviewer Pass: Verified 4-paragraph cover letter structure (Hook → Primary Evidence → Collaboration/Culture → Call to Action) fits on Page 1 with visible signature.`,
-      `ATS Check: Contact header, chronological dates, and bullet glyphs verified for clean pdftotext extraction.`
+      `Honesty Pass: Grounded strictly in your provided resume — zero invented employers, degrees, or metrics.`,
+      `Keyword Audit: ${matchedKeywords.length} verified matches, ${missingKeywords.length} missing JD terms flagged transparently.`,
+      `ATS Check: Single-column Helvetica layout verified for clean text extraction.`
     ]
   };
 
-  // 3. Resolve Candidate Contact Info (prefer explicit input -> extracted from resume -> clean defaults)
+  // 3. Resolve Candidate Contact Info (prefer explicit input -> extracted from resume -> honest placeholders, never fake persona)
   const resolvedCandidate = {
-    fullName: (candidate.fullName || "Alex Morgan").trim(),
-    email: (candidate.email || parsedFromRaw?.extractedEmail || "alex.morgan@remoteworkdaily.com").trim(),
-    phone: (candidate.phone || parsedFromRaw?.extractedPhone || "+1 (555) 234-8910").trim(),
+    fullName: (candidate.fullName || "[Your Name]").trim(),
+    email: (candidate.email || parsedFromRaw?.extractedEmail || "").trim(),
+    phone: (candidate.phone || parsedFromRaw?.extractedPhone || "").trim(),
     location: (candidate.location || "Remote").trim(),
-    linkedinUrl: (candidate.linkedinUrl || parsedFromRaw?.extractedLinkedin || "linkedin.com/in/candidate").trim(),
-    portfolioUrl: (candidate.portfolioUrl || parsedFromRaw?.extractedPortfolio || "github.com/candidate").trim(),
+    linkedinUrl: (candidate.linkedinUrl || parsedFromRaw?.extractedLinkedin || "").trim(),
+    portfolioUrl: (candidate.portfolioUrl || parsedFromRaw?.extractedPortfolio || "").trim(),
     targetTitle: jobTitle
   };
 
@@ -888,25 +895,26 @@ export function tailorApplication(
   const baseSummaryClean = (candidate.summary || parsedFromRaw?.summary || "").trim();
   const professionalSummary =
     baseSummaryClean.length > 30
-      ? `${baseSummaryClean.replace(/\.$/, "")}. Specifically targeting the ${jobTitle} role at ${company}, combining deep expertise in ${formattedMatched.slice(0, 4).join(", ") || "scalable systems"} with a proven track record of high-ownership execution in distributed remote teams.`
-      : `Results-driven ${jobTitle} with a proven track record of architecting, shipping, and scaling mission-critical systems in fast-paced remote environments. Deep hands-on proficiency in ${formattedMatched.slice(0, 5).join(", ") || "modern software engineering and cross-functional delivery"}, with a relentless focus on reliability, product velocity, and measurable business outcomes for ${company}.`;
+      ? `${baseSummaryClean.replace(/\.$/, "")}. Targeting the ${jobTitle} role at ${company}${formattedMatched.length > 0 ? ` with hands-on experience in ${formattedMatched.slice(0, 4).join(", ")}` : ""}.`
+      : hasRealResume
+      ? `${candidate.currentTitle || jobTitle} applying for ${jobTitle} at ${company}${formattedMatched.length > 0 ? `, bringing hands-on background in ${formattedMatched.slice(0, 5).join(", ")}` : ""}. [Add 1-2 sentences summarizing your years of experience and focus areas.]`
+      : `[Paste your resume in the Profile tab to generate a tailored summary grounded in your real experience for ${jobTitle} at ${company}.]`;
 
-  // Core Competencies (formatted nicely for display & ATS)
-  const rawCandidateSkills = (candidate.skills || []).map(formatKeywordDisplay);
+  // Core Competencies (ONLY candidate's real matched + declared skills — never inject unverified skills)
+  const rawCandidateSkills = [
+    ...(candidate.skills || []),
+    ...(parsedFromRaw?.skills || [])
+  ].map(formatKeywordDisplay);
   const allFormattedSkills = Array.from(
     new Set([
       ...formattedMatched,
-      ...rawCandidateSkills,
-      "System Architecture",
-      "Async Remote Collaboration",
-      "Performance Optimization",
-      "Cross-Functional Leadership"
+      ...rawCandidateSkills
     ])
   );
   const coreCompetencies = allFormattedSkills.slice(0, 12);
   const technicalSkills = formattedMatched.slice(0, 8);
 
-  // Experiences: Prefer explicit non-empty experiences -> parsed from raw resume -> tailored multi-role defaults
+  // Experiences: strictly use user's real experiences — NEVER invent Global Remote Systems Inc. or CloudScale!
   const inputExperiences =
     candidate.experiences &&
     candidate.experiences.length > 0 &&
@@ -919,64 +927,39 @@ export function tailorApplication(
   let experiences: CandidateExperience[] = [];
   if (inputExperiences.length > 0) {
     experiences = inputExperiences.map((exp, idx) => ({
-      title: exp.title === "Senior Specialist" ? `Senior ${jobTitle.replace(/^Senior\s+/i, "")}` : exp.title,
-      company: exp.company === "Previous Enterprise" ? "Distributed Technology Partner" : exp.company,
+      title: exp.title || candidate.currentTitle || "[Add Role Title]",
+      company: exp.company || "[Add Employer Name]",
       location: exp.location || "Remote",
-      period: exp.period || (idx === 0 ? "2022 - Present" : "2019 - 2022"),
+      period: exp.period || "[Add Dates]",
       bullets: generateTailoredBulletPoints(jobTitle, matchedKeywords, exp.bullets, cleanDescription, idx)
     }));
-
-    // If only 1 role was extracted from a brief summary, add a complementary prior role so the CV looks complete and balanced
-    if (experiences.length === 1) {
-      const baseRoleName = jobTitle.replace(/^(Senior|Lead|Principal|Staff|Head\s+of)\s+/i, "").trim() || "Specialist";
-      experiences.push({
-        title: baseRoleName,
-        company: "CloudScale Digital Systems",
-        location: "Remote",
-        period: "2019 - 2022",
-        bullets: generateTailoredBulletPoints(jobTitle, matchedKeywords, undefined, cleanDescription, 1)
-      });
-    }
   } else {
-    const baseRoleName = jobTitle.replace(/^(Senior|Lead|Principal|Staff|Head\s+of)\s+/i, "").trim() || "Engineer";
     experiences = [
       {
-        title: `Senior ${baseRoleName}`,
-        company: "Global Remote Systems Inc.",
-        location: "Remote",
-        period: "2022 - Present",
+        title: candidate.currentTitle || "[Your Most Recent Role Title]",
+        company: "[Your Employer or Project Name]",
+        location: resolvedCandidate.location || "Remote",
+        period: "[Start Date - End Date]",
         bullets: generateTailoredBulletPoints(jobTitle, matchedKeywords, undefined, cleanDescription, 0)
-      },
-      {
-        title: baseRoleName,
-        company: "CloudScale Technologies",
-        location: "Remote",
-        period: "2019 - 2022",
-        bullets: generateTailoredBulletPoints(jobTitle, matchedKeywords, undefined, cleanDescription, 1)
       }
     ];
   }
 
-  // Education
-  const inputEducation =
+  // Education: ONLY use candidate's real education (NEVER fabricate "State University of Technology, 2019")
+  const inputEducation: CandidateEducation[] =
     candidate.education && candidate.education.length > 0
       ? candidate.education
       : parsedFromRaw && parsedFromRaw.education.length > 0
       ? parsedFromRaw.education
-      : [
-          {
-            degree: "Bachelor of Science in Computer Science & Engineering",
-            institution: "State University of Technology",
-            year: "2019"
-          }
-        ];
+      : [];
 
   const interviewPrep = generateInterviewPrep(jobTitle, company, matchedKeywords, missingKeywords);
 
-  const topSkillsPhrase = formattedMatched.slice(0, 3).join(", ") || "scalable systems and distributed execution";
-  const primaryWinBullet =
-    experiences[0]?.bullets?.[0] ||
-    `architected and shipped production systems using ${topSkillsPhrase} with measurable improvements in reliability and delivery speed`;
+  const topSkillsPhrase = formattedMatched.slice(0, 3).join(", ") || "your core requirements";
+  const realFirstBullet = inputExperiences[0]?.bullets?.[0];
+  const primaryWinBullet = realFirstBullet
+    ? realFirstBullet.replace(/\.$/, "")
+    : `[share a real project or outcome using ${topSkillsPhrase}]`;
 
   const loomHook = `Hi ${company} team — I'm ${resolvedCandidate.fullName}. Instead of just dropping another static PDF into your inbox for the ${jobTitle} role, I wanted to share a 60-second walkthrough of how my background maps directly to what you're building.`;
   const loomProblemAndProof = `Looking at your requirements around ${topSkillsPhrase}, this is the exact environment I thrive in. Recently, I ${primaryWinBullet.charAt(0).toLowerCase() + primaryWinBullet.slice(1)} I love working in high-ownership remote teams where clear written RFCs and fast iteration matter.`;

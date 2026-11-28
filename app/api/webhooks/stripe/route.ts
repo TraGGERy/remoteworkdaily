@@ -17,6 +17,68 @@ import {
 } from "@/lib/email/resend";
 import { notifyPaymentReceived, sendTelegramNotification } from "@/lib/telegram";
 
+/**
+ * Resolves a customer's email address from a Stripe customer ID or Customer object.
+ */
+async function resolveStripeCustomerEmail(
+  customer: string | Stripe.Customer | Stripe.DeletedCustomer | null | undefined
+): Promise<string | null> {
+  if (!customer) return null;
+  if (typeof customer !== "string") {
+    if (!customer.deleted && "email" in customer && customer.email && customer.email.includes("@")) {
+      return customer.email.toLowerCase().trim();
+    }
+    return null;
+  }
+  try {
+    const retrieved = await stripe.customers.retrieve(customer);
+    if (retrieved && !retrieved.deleted && "email" in retrieved && retrieved.email && retrieved.email.includes("@")) {
+      return retrieved.email.toLowerCase().trim();
+    }
+  } catch (err) {
+    console.warn("[STRIPE WEBHOOK] Failed to retrieve Stripe customer email:", err);
+  }
+  return null;
+}
+
+/**
+ * Expires the candidate pass and revokes Pro status across user_profiles and Clerk publicMetadata.
+ */
+async function revokeCandidateProAccess(
+  email: string,
+  reason: string,
+  clerkUserIdHint?: string | null
+): Promise<void> {
+  const normalizedEmail = email.toLowerCase().trim();
+  await expireCandidatePass(normalizedEmail);
+
+  let userId = clerkUserIdHint || null;
+  try {
+    const profile = await getUserProfileByEmail(normalizedEmail);
+    if (profile?.clerk_user_id) {
+      userId = userId || profile.clerk_user_id;
+      await setUserProStatus(profile.clerk_user_id, false);
+    } else if (userId) {
+      await setUserProStatus(userId, false);
+    }
+  } catch (err) {
+    console.warn(`[STRIPE WEBHOOK] Failed to revoke user_profiles Pro status (${reason}):`, err);
+  }
+
+  if (userId && !userId.startsWith("clerk_email_") && !userId.startsWith("usr_guest_")) {
+    try {
+      const client = await clerkClient();
+      await client.users.updateUserMetadata(userId, {
+        publicMetadata: {
+          isPro: false,
+        },
+      });
+    } catch (clerkErr) {
+      console.warn(`[STRIPE WEBHOOK] Failed to revoke Clerk publicMetadata.isPro (${reason}):`, clerkErr);
+    }
+  }
+}
+
 export async function POST(req: Request) {
 
   const body = await req.text();
@@ -90,10 +152,8 @@ export async function POST(req: Request) {
       }
 
       if (email) {
-        if (email) {
         await markLeadConverted(email);
-      }
-      await saveCandidatePass({
+        await saveCandidatePass({
           email,
           amount: (session.amount_total ?? 1200) / 100,
           currency: (session.currency ?? "usd").toUpperCase(),
@@ -267,12 +327,26 @@ export async function POST(req: Request) {
     }
   } else if (event.type === "invoice.payment_succeeded") {
     const invoice = event.data.object as Stripe.Invoice;
+    // Skip initial subscription signup invoices so checkout.session.completed remains the single source of truth
+    // and new signups are not overwritten with "subscription_renewal" or sent duplicate receipts/Telegram alerts.
+    if (invoice.billing_reason === "subscription_create") {
+      return NextResponse.json({ received: true, event: event.type, skipped: "subscription_create" });
+    }
+
     const invData = invoice as unknown as Record<string, unknown>;
-    const email = (invoice.customer_email || invoice.customer_name) as string | undefined;
+    let email: string | undefined =
+      typeof invoice.customer_email === "string" && invoice.customer_email.includes("@")
+        ? invoice.customer_email.toLowerCase().trim()
+        : undefined;
+
+    if (!email && invoice.customer) {
+      email = (await resolveStripeCustomerEmail(invoice.customer)) || undefined;
+    }
+
     if (email) {
       const paymentIntent = typeof invData.payment_intent === "string" ? invData.payment_intent : null;
       await saveCandidatePass({
-        email: email.toLowerCase().trim(),
+        email,
         amount: (invoice.amount_paid ?? 0) / 100,
         currency: (invoice.currency ?? "usd").toUpperCase(),
         stripe_session_id: invoice.id,
@@ -290,9 +364,7 @@ export async function POST(req: Request) {
         planName: invData.subscription ? "Subscription Renewal" : "Candidate Pass",
         paymentId: invoice.id,
       }).catch((err) => console.warn("[Telegram Payment Alert Error]:", err));
-    }
 
-    if (email) {
       sendCandidatePaymentConfirmationEmail({
         email,
         planId: "monthly",
@@ -302,22 +374,119 @@ export async function POST(req: Request) {
         isRenewal: true,
       }).catch((err) => console.warn("[Resend Email Error - Renewal]:", err));
     }
-
-
   } else if (event.type === "customer.subscription.deleted") {
     const subscription = event.data.object as Stripe.Subscription;
-    const customerId = typeof subscription.customer === "string" ? subscription.customer : subscription.customer?.id;
-    if (customerId) {
+    const subMeta = (subscription.metadata as Record<string, string>) || {};
+    const clerkUserIdHint = subMeta.userId || subMeta.clerk_user_id || subMeta.clerkUserId || null;
+    const email =
+      (subMeta.email && subMeta.email.includes("@") ? subMeta.email.toLowerCase().trim() : null) ||
+      (await resolveStripeCustomerEmail(subscription.customer));
+
+    if (email) {
+      await revokeCandidateProAccess(email, "customer.subscription.deleted", clerkUserIdHint);
+      console.log(`[STRIPE WEBHOOK] Subscription canceled for ${email}, revoked pass, user_profiles & Clerk Pro status.`);
+    }
+  } else if (event.type === "invoice.payment_failed") {
+    const invoice = event.data.object as Stripe.Invoice;
+    const email =
+      (typeof invoice.customer_email === "string" && invoice.customer_email.includes("@")
+        ? invoice.customer_email.toLowerCase().trim()
+        : null) || (await resolveStripeCustomerEmail(invoice.customer));
+
+    if (email) {
+      await revokeCandidateProAccess(email, "invoice.payment_failed");
+      console.warn(`[STRIPE WEBHOOK] Invoice payment failed for ${email} (${invoice.id}), candidate pass expired.`);
+    } else {
+      console.warn(`[STRIPE WEBHOOK] Invoice payment failed (${invoice.id}) without resolvable customer email.`);
+    }
+
+    await sendTelegramNotification(
+      [
+        `⚠️ <b>Stripe Invoice Payment Failed</b>`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        email ? `👤 <b>Customer:</b> ${email}` : null,
+        `💵 <b>Amount Due:</b> $${((invoice.amount_due ?? 0) / 100).toFixed(2)} ${(invoice.currency || "usd").toUpperCase()}`,
+        `🔖 <b>Invoice ID:</b> <code>${invoice.id}</code>`,
+      ]
+        .filter(Boolean)
+        .join("\n")
+    ).catch((err) => console.warn("[Telegram Payment Failed Alert Error]:", err));
+  } else if (event.type === "charge.refunded") {
+    const charge = event.data.object as Stripe.Charge;
+    const chargeMeta = (charge.metadata as Record<string, string>) || {};
+    const email =
+      (charge.billing_details?.email && charge.billing_details.email.includes("@")
+        ? charge.billing_details.email.toLowerCase().trim()
+        : null) ||
+      (charge.receipt_email && charge.receipt_email.includes("@")
+        ? charge.receipt_email.toLowerCase().trim()
+        : null) ||
+      (chargeMeta.email && chargeMeta.email.includes("@") ? chargeMeta.email.toLowerCase().trim() : null) ||
+      (await resolveStripeCustomerEmail(charge.customer));
+
+    if (email) {
+      await revokeCandidateProAccess(email, "charge.refunded");
+      console.log(`[STRIPE WEBHOOK] Charge refunded for ${email} (${charge.id}), candidate pass expired.`);
+    } else {
+      console.warn(`[STRIPE WEBHOOK] Charge refunded (${charge.id}) without resolvable customer email.`);
+    }
+
+    await sendTelegramNotification(
+      [
+        `💸 <b>Stripe Charge Refunded</b>`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        email ? `👤 <b>Customer:</b> ${email}` : null,
+        `💵 <b>Refunded:</b> $${((charge.amount_refunded ?? charge.amount ?? 0) / 100).toFixed(2)} ${(charge.currency || "usd").toUpperCase()}`,
+        `🔖 <b>Charge ID:</b> <code>${charge.id}</code>`,
+      ]
+        .filter(Boolean)
+        .join("\n")
+    ).catch((err) => console.warn("[Telegram Refund Alert Error]:", err));
+  } else if (event.type === "charge.dispute.created") {
+    const dispute = event.data.object as Stripe.Dispute;
+    let email: string | null =
+      dispute.evidence?.customer_email_address && dispute.evidence.customer_email_address.includes("@")
+        ? dispute.evidence.customer_email_address.toLowerCase().trim()
+        : null;
+
+    if (!email && dispute.charge) {
       try {
-        const customer = await stripe.customers.retrieve(customerId);
-        if (customer && !customer.deleted && "email" in customer && customer.email) {
-          await expireCandidatePass(customer.email.toLowerCase().trim());
-          console.log(`[STRIPE WEBHOOK] Subscription canceled for ${customer.email}, marked expired.`);
-        }
+        const charge =
+          typeof dispute.charge === "string"
+            ? await stripe.charges.retrieve(dispute.charge)
+            : dispute.charge;
+        email =
+          (charge.billing_details?.email && charge.billing_details.email.includes("@")
+            ? charge.billing_details.email.toLowerCase().trim()
+            : null) ||
+          (charge.receipt_email && charge.receipt_email.includes("@")
+            ? charge.receipt_email.toLowerCase().trim()
+            : null) ||
+          (await resolveStripeCustomerEmail(charge.customer));
       } catch (err) {
-        console.warn("[STRIPE WEBHOOK] Error handling subscription cancellation:", err);
+        console.warn("[STRIPE WEBHOOK] Failed to retrieve disputed charge details:", err);
       }
     }
+
+    if (email) {
+      await revokeCandidateProAccess(email, "charge.dispute.created");
+      console.warn(`[STRIPE WEBHOOK] Dispute created for ${email} (${dispute.id}), candidate pass expired.`);
+    } else {
+      console.warn(`[STRIPE WEBHOOK] Dispute created (${dispute.id}) without resolvable customer email.`);
+    }
+
+    await sendTelegramNotification(
+      [
+        `🚨 <b>Stripe Chargeback / Dispute Created!</b>`,
+        `━━━━━━━━━━━━━━━━━━━━`,
+        email ? `👤 <b>Customer:</b> ${email}` : null,
+        `💵 <b>Disputed Amount:</b> $${((dispute.amount ?? 0) / 100).toFixed(2)} ${(dispute.currency || "usd").toUpperCase()}`,
+        `📋 <b>Reason:</b> ${dispute.reason || "unspecified"}`,
+        `🔖 <b>Dispute ID:</b> <code>${dispute.id}</code>`,
+      ]
+        .filter(Boolean)
+        .join("\n")
+    ).catch((err) => console.warn("[Telegram Dispute Alert Error]:", err));
   } else if (event.type === "checkout.session.expired") {
     const session = event.data.object as Stripe.Checkout.Session;
     const metadata = (session.metadata as Record<string, string>) || {};

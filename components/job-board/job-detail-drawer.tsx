@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Job } from "@/lib/types";
 import {
   formatSalary,
@@ -10,6 +10,7 @@ import {
   timeAgo,
   isEarlyAccessJob,
 } from "@/lib/utils";
+import { isJobSaved, toggleSaveJob, TRACKER_UPDATED_EVENT } from "@/lib/candidate-tracker";
 import { BENEFITS_LIST } from "@/lib/constants";
 import {
   Bookmark,
@@ -59,6 +60,30 @@ export function JobDetailDrawer({
   const competition = getCompetitionSignal(job.appliesCount, job.postedAt);
   const isEarlyAccess = isEarlyAccessJob(job.postedAt);
   const isLockedEarlyAccess = isEarlyAccess && !hasActiveSubscription;
+
+  useEffect(() => {
+    const syncBookmark = () => setBookmarked(isJobSaved(job.id));
+    syncBookmark();
+    window.addEventListener(TRACKER_UPDATED_EVENT, syncBookmark);
+    window.addEventListener("storage", syncBookmark);
+    return () => {
+      window.removeEventListener(TRACKER_UPDATED_EVENT, syncBookmark);
+      window.removeEventListener("storage", syncBookmark);
+    };
+  }, [job.id]);
+
+  const handleToggleBookmark = () => {
+    const res = toggleSaveJob({
+      jobId: job.id,
+      slug: job.slug,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      salaryText,
+      applyUrl: job.applyUrl,
+    });
+    setBookmarked(res.saved);
+  };
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/jobs/${job.id}/${job.slug}`;
@@ -166,15 +191,17 @@ export function JobDetailDrawer({
             <span className="hidden sm:inline">{copied ? "Copied" : "Share"}</span>
           </button>
           <button
-            onClick={() => setBookmarked(!bookmarked)}
-            aria-label="Save job"
-            className={`p-2 rounded-lg border transition-colors ${
+            onClick={handleToggleBookmark}
+            aria-label={bookmarked ? "Remove saved job" : "Save job"}
+            title={bookmarked ? "Saved to Dashboard (click to unsave)" : "Save job to Dashboard"}
+            className={`p-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
               bookmarked
-                ? "border-red-300 bg-red-50 text-[#FF4742]"
+                ? "border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 text-[#FF4742]"
                 : "border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
             }`}
           >
             <Bookmark className={`w-4 h-4 ${bookmarked ? "fill-current" : ""}`} />
+            <span className="hidden sm:inline">{bookmarked ? "Saved" : "Save"}</span>
           </button>
           <button
             onClick={onClose}
@@ -431,8 +458,11 @@ export function JobDetailDrawer({
       <div className="py-4">
         <GatedApplyAction
           jobId={job.id}
+          jobSlug={job.slug}
           jobTitle={job.title}
           company={job.company}
+          location={job.location}
+          salaryText={salaryText}
           applyUrl={job.applyUrl}
           variant="inline"
           isEarlyAccess={isEarlyAccess}
@@ -457,14 +487,17 @@ export function JobDetailDrawer({
         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <GatedApplyAction
             jobId={job.id}
+            jobSlug={job.slug}
             jobTitle={job.title}
             company={job.company}
+            location={job.location}
+            salaryText={salaryText}
             applyUrl={job.applyUrl}
             variant="floating"
             isEarlyAccess={isEarlyAccess}
-          isTask={isTask}
-          payoutType={job.payoutType}
-          payoutReward={job.payoutReward}
+            isTask={isTask}
+            payoutType={job.payoutType}
+            payoutReward={job.payoutReward}
             onApplySuccess={onApply}
           />
 

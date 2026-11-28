@@ -304,7 +304,7 @@ export function JobTable({
                     data-ml-goal-location="job_table_overlay_btn"
                     className="w-full py-3 px-4 rounded-xl text-xs font-black bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/25 active:scale-95 transition-all"
                   >
-                    {isTasksFiltered ? "Unlock 8,500+ Tasks & Gigs" : "Unlock Feed (From $6.99/wk)"}
+                    {isTasksFiltered ? "Unlock 8,500+ Tasks & Gigs" : "Unlock Feed ($2.99 7-Day Pass)"}
                   </button>
                 </div>
               </div>

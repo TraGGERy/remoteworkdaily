@@ -1,6 +1,8 @@
 import { getAllJobs, getTopCompanies } from "@/lib/jobs-repository";
 import { ROLE_CATEGORIES, REGIONS_AND_COUNTRIES, POPULAR_TAGS } from "@/lib/constants";
 
+export const revalidate = 86400;
+
 export async function GET() {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com";
   const jobs = getAllJobs();
@@ -13,7 +15,6 @@ export async function GET() {
     `<url><loc>${baseUrl}/about</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
     `<url><loc>${baseUrl}/contact</loc><changefreq>monthly</changefreq><priority>0.8</priority></url>`,
     `<url><loc>${baseUrl}/companies</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
-    `<url><loc>${baseUrl}/remote-jobs.json</loc><changefreq>hourly</changefreq><priority>0.85</priority></url>`,
     `<url><loc>${baseUrl}/tools/remote-savings-calculator</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
     `<url><loc>${baseUrl}/tools/cv-tailor</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
     `<url><loc>${baseUrl}/ghost-job-listings-on-the-rise-how-to</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
@@ -21,7 +22,6 @@ export async function GET() {
     `<url><loc>${baseUrl}/remote-jobs-for-introverts</loc><changefreq>daily</changefreq><priority>0.9</priority></url>`,
     `<url><loc>${baseUrl}/project-manager-titles</loc><changefreq>daily</changefreq><priority>0.85</priority></url>`,
     `<url><loc>${baseUrl}/vs/careerhound</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>`,
-    `<url><loc>${baseUrl}/llms.txt</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>`,
   ];
 
   // Role & Category Hubs

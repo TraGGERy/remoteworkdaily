@@ -12,16 +12,49 @@ interface HrContactCardProps {
 
 type OutreachAngle = "sniper_dm" | "cold_email" | "loom_pitch";
 
+const BLOCKED_HR_DOMAIN_RE =
+  /(?:^|\.)(?:remoteworkdaily\.com|arbeitnow\.[a-z.]+|jobicy\.com|weworkremotely\.com|remoteok\.com|greenhouse\.io|lever\.co|ashbyhq\.com|remotive\.com|himalayas\.app|example\.com|test\.com)$/i;
+
+const GENERIC_MAILBOX_PREFIXES = new Set([
+  "careers",
+  "career",
+  "jobs",
+  "job",
+  "noreply",
+  "no-reply",
+  "donotreply",
+  "do-not-reply",
+  "info",
+  "support",
+  "hello",
+  "contact",
+  "admin",
+  "privacy",
+  "legal",
+]);
+
+function getVerifiedDirectHrEmail(email?: string | null): string | null {
+  if (!email || typeof email !== "string") return null;
+  const trimmed = email.trim().toLowerCase();
+  const parts = trimmed.split("@");
+  if (parts.length !== 2) return null;
+  const [localPart, domain] = parts;
+  if (!localPart || !domain || !domain.includes(".")) return null;
+  if (BLOCKED_HR_DOMAIN_RE.test(domain)) return null;
+  if (GENERIC_MAILBOX_PREFIXES.has(localPart)) return null;
+  return trimmed;
+}
+
 export function HrContactCard({ employerEmail, companyName, jobTitle }: HrContactCardProps) {
   const { hasActiveSubscription, openUpgradeModal } = useSubscription();
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedTemplate, setCopiedTemplate] = useState(false);
   const [activeAngle, setActiveAngle] = useState<OutreachAngle>("sniper_dm");
 
-  // If no email exists, generate domain fallback for HR reach
-  const cleanEmail = employerEmail || `careers@${companyName.toLowerCase().replace(/[^a-z0-9]/g, "")}.com`;
+  // Only surface a genuine, non-generic direct HR email (never fabricate careers@company.com or aggregator addresses)
+  const verifiedDirectEmail = getVerifiedDirectHrEmail(employerEmail);
 
-  // Obfuscate email for non-paying users: e.g. c*****s@company.com
+  // Obfuscate email for non-paying users: e.g. s*****h@company.com
   const obfuscateEmail = (email: string) => {
     const parts = email.split("@");
     if (parts.length !== 2) return "h*****g@company.com";
@@ -85,7 +118,8 @@ Best,
   const currentTemplate = outreachTemplates[activeAngle].body;
 
   const handleCopyEmail = () => {
-    navigator.clipboard.writeText(cleanEmail);
+    if (!verifiedDirectEmail) return;
+    navigator.clipboard.writeText(verifiedDirectEmail);
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
   };
@@ -217,44 +251,59 @@ Best,
         </div>
       </div>
 
-      {/* Direct HR Email Inbox Row */}
-      {hasActiveSubscription ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
-          <div className="flex items-center gap-2">
-            <Mail className="w-3.5 h-3.5 text-sky-500" />
-            <span className="font-mono text-xs font-bold text-neutral-800 dark:text-neutral-200 select-all">
-              {cleanEmail}
-            </span>
+      {/* Direct HR Email Inbox Row — ONLY shown when a genuine, non-generic HR email exists */}
+      {verifiedDirectEmail ? (
+        hasActiveSubscription ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <Mail className="w-3.5 h-3.5 text-sky-500" />
+              <span className="font-mono text-xs font-bold text-neutral-800 dark:text-neutral-200 select-all">
+                {verifiedDirectEmail}
+              </span>
+              <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300">
+                Listed on Posting
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:bg-[#FF4742] dark:hover:bg-[#FF4742] dark:hover:text-white transition-colors flex items-center gap-1"
+            >
+              {copiedEmail ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedEmail ? "Copied Email" : "Copy Direct Email"}</span>
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleCopyEmail}
-            className="px-3 py-1.5 rounded-lg text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:bg-[#FF4742] dark:hover:bg-[#FF4742] dark:hover:text-white transition-colors flex items-center gap-1"
-          >
-            {copiedEmail ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-            <span>{copiedEmail ? "Copied Email" : "Copy Direct Email"}</span>
-          </button>
-        </div>
-      ) : (
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800">
-          <div className="flex items-center gap-2">
-            <Mail className="w-3.5 h-3.5 text-neutral-400" />
-            <span className="font-mono text-xs font-extrabold text-neutral-500 blur-[2px] select-none">
-              {obfuscateEmail(cleanEmail)}
-            </span>
-            <span className="text-[11px] text-neutral-400 font-medium">
-              (Direct HR Inbox)
-            </span>
-          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800">
+            <div className="flex items-center gap-2">
+              <Mail className="w-3.5 h-3.5 text-neutral-400" />
+              <span className="font-mono text-xs font-extrabold text-neutral-500 blur-[2px] select-none">
+                {obfuscateEmail(verifiedDirectEmail)}
+              </span>
+              <span className="text-[11px] text-neutral-400 font-medium">
+                (Direct Contact Listed)
+              </span>
+            </div>
 
-          <button
-            type="button"
-            onClick={openUpgradeModal}
-            className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-600 to-[#FF4742] hover:opacity-95 text-white text-xs font-black shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
-          >
-            <Lock className="w-3 h-3" />
-            <span>Unlock Direct HR Email</span>
-          </button>
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              className="w-full sm:w-auto px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-sky-600 to-[#FF4742] hover:opacity-95 text-white text-xs font-black shadow-xs flex items-center justify-center gap-1.5 active:scale-95 transition-all"
+            >
+              <Lock className="w-3 h-3" />
+              <span>Unlock Direct Contact Email</span>
+            </button>
+          </div>
+        )
+      ) : (
+        <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400">
+          <Mail className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
+          <p className="leading-relaxed">
+            <strong className="text-neutral-800 dark:text-neutral-200">No public HR email listed by {companyName}.</strong>{" "}
+            We never guess fake <span className="font-mono text-[11px]">careers@</span> inboxes — use the{" "}
+            <strong className="text-neutral-800 dark:text-neutral-200">1-Click LinkedIn Hiring Manager &amp; Recruiter links</strong>{" "}
+            and <strong className="text-neutral-800 dark:text-neutral-200">Copy-Ready DM / Loom Pitch</strong> above to reach decision-makers directly.
+          </p>
         </div>
       )}
     </div>
