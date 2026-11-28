@@ -10,6 +10,8 @@ interface SubscriptionContextType {
   isLoading: boolean;
   userEmail: string | null;
   subscriptionPlan: string | null;
+  passExpiresAt: string | null;
+  passDaysRemaining: number | null;
   isUpgradeModalOpen: boolean;
   setUpgradeModalOpen: (open: boolean) => void;
   openUpgradeModal: () => void;
@@ -32,6 +34,8 @@ const SubscriptionContext = createContext<SubscriptionContextType>({
   isLoading: true,
   userEmail: null,
   subscriptionPlan: null,
+  passExpiresAt: null,
+  passDaysRemaining: null,
   isUpgradeModalOpen: false,
   setUpgradeModalOpen: () => {},
   openUpgradeModal: () => {},
@@ -55,6 +59,8 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const [hasServerSub, setHasServerSub] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
   const [subscriptionPlan, setSubscriptionPlan] = useState<string | null>(null);
+  const [passExpiresAt, setPassExpiresAt] = useState<string | null>(null);
+  const [passDaysRemaining, setPassDaysRemaining] = useState<number | null>(null);
   const [storedEmail, setStoredEmail] = useState<string | null>(() => {
     if (typeof window !== "undefined") {
       const email = localStorage.getItem("remotework_user_email");
@@ -135,8 +141,17 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
         setHasServerSub(Boolean(data.active));
         if (data.active && data.pass) {
           setSubscriptionPlan(data.pass.plan || "monthly");
+          setPassExpiresAt(data.expiresAt || data.pass.expires_at || null);
+          setPassDaysRemaining(typeof data.daysRemaining === "number" ? data.daysRemaining : null);
         } else {
           setSubscriptionPlan(null);
+          setPassExpiresAt(null);
+          setPassDaysRemaining(null);
+          if (typeof window !== "undefined" && localStorage.getItem("remotework_subscription_plan") === "starter") {
+            localStorage.removeItem("remotework_active_subscription");
+            localStorage.removeItem("remotework_subscription_plan");
+            setSimulatedSub(null);
+          }
         }
         if (data.onboardingCompleted) {
           setIsOnboardingCompleted(true);
@@ -435,6 +450,8 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
         isLoading: isConfigured ? !clerkIsLoaded || isLoading : false,
         userEmail: primaryEmail || storedEmail,
         subscriptionPlan,
+        passExpiresAt,
+        passDaysRemaining,
         isUpgradeModalOpen,
         setUpgradeModalOpen,
         openUpgradeModal,

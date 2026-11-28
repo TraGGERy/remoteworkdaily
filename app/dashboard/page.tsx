@@ -37,6 +37,7 @@ export default function DashboardPage() {
     userEmail,
     hasActiveSubscription,
     subscriptionPlan,
+    passDaysRemaining,
     cancelSubscription,
     deleteAccount,
     openUpgradeModal,
@@ -45,7 +46,7 @@ export default function DashboardPage() {
 
   const { isConfigured } = useAppAuth();
 
-  const [activeTab, setActiveTab] = useState<DashboardTab>("employer");
+  const [activeTab, setActiveTab] = useState<DashboardTab>("subscription");
 
   // Employer Jobs State
   const [employerEmail, setEmployerEmail] = useState<string>("");
@@ -343,18 +344,48 @@ export default function DashboardPage() {
             Account & Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            Manage your candidate subscriptions, active job postings, and notifications.
+            Manage your Remote Work Daily Pro access, job alerts, and account settings.
           </p>
         </div>
 
         <Link
-          href="/hire-remotely"
+          href="/"
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-md shadow-red-500/20 active:scale-95 transition-all"
         >
-          <Plus className="w-4 h-4" />
-          <span>Post a Job ($249 once)</span>
+          <Sparkles className="w-4 h-4" />
+          <span>Browse Verified Jobs</span>
         </Link>
       </div>
+
+      {/* 7-Day Starter Pass Countdown & Upgrade Banner */}
+      {hasActiveSubscription && subscriptionPlan === "starter" && (
+        <div className="mb-6 p-4 sm:p-5 rounded-2xl border-2 border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-r from-amber-50 via-white to-red-50/40 dark:from-amber-950/30 dark:via-neutral-900 dark:to-neutral-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-black uppercase">
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {passDaysRemaining !== null
+                  ? `${passDaysRemaining} ${passDaysRemaining === 1 ? "day" : "days"} left on your 7-Day Starter Pass`
+                  : "7-Day Starter Pass Active (No Auto-Renew)"}
+              </span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">
+              Keep your 6-hour early access &amp; HR emails running
+            </h2>
+            <p className="text-xs text-neutral-600 dark:text-neutral-400">
+              Your $2.99 pass will never auto-renew. Upgrade anytime to Monthly Pro ($9.99/mo) or Lifetime Access ($29.99 one-time).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openUpgradeModal}
+            data-ml-goal="pricing_cta"
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/20 active:scale-95 transition-all"
+          >
+            <span>Upgrade to Monthly ($9.99) or Lifetime ($29.99) →</span>
+          </button>
+        </div>
+      )}
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-neutral-200 dark:border-neutral-800 mb-8 overflow-x-auto no-scrollbar">

@@ -2,6 +2,8 @@ import fs from "fs";
 import path from "path";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 
+export const STARTER_PASS_DURATION_MS = 7 * 24 * 60 * 60 * 1000;
+
 export interface CandidatePassRecord {
   id: string;
   email: string;
@@ -12,12 +14,50 @@ export interface CandidatePassRecord {
   status: "active" | "refunded" | "expired";
   plan: string;
   created_at: string;
+  expires_at?: string | null;
   last_digest_sent_at?: string | null;
+  upgrade_reminder_sent_at?: string | null;
   target_roles?: string[];
   selected_categories?: string[];
   saved_job_ids?: string[];
   min_salary?: number;
   preferred_location?: string;
+}
+
+export interface PassExpirationInfo {
+  isExpired: boolean;
+  expiresAt: string | null;
+  daysRemaining: number | null;
+  msRemaining: number | null;
+}
+
+/**
+ * Computes expiration status for a candidate pass.
+ * 7-Day Starter Passes ($2.99 one-time) automatically expire exactly 7 days after activation.
+ */
+export function getPassExpirationInfo(
+  pass: Pick<CandidatePassRecord, "plan" | "status" | "created_at" | "expires_at">,
+  nowMs: number = Date.now()
+): PassExpirationInfo {
+  if (pass.status !== "active") {
+    return { isExpired: true, expiresAt: pass.expires_at || null, daysRemaining: 0, msRemaining: 0 };
+  }
+
+  if (pass.plan !== "starter" && !pass.expires_at) {
+    return { isExpired: false, expiresAt: null, daysRemaining: null, msRemaining: null };
+  }
+
+  const createdMs = Date.parse(pass.created_at) || nowMs;
+  const expiresMs = pass.expires_at ? Date.parse(pass.expires_at) : createdMs + STARTER_PASS_DURATION_MS;
+  const msRemaining = Math.max(0, expiresMs - nowMs);
+  const daysRemaining = msRemaining > 0 ? Math.ceil(msRemaining / (24 * 60 * 60 * 1000)) : 0;
+
+  return {
+    isExpired: msRemaining <= 0,
+    expiresAt: new Date(expiresMs).toISOString(),
+    daysRemaining,
+    msRemaining,
+  };
 }
 
 const DATA_FILE = path.join(process.cwd(), "data", "candidate-passes.json");
@@ -78,6 +118,16 @@ export async function saveCandidatePass(pass: {
   const normalizedEmail = pass.email.toLowerCase().trim();
   const existing = cache.get(normalizedEmail);
 
+  const isNewPurchase = Boolean(
+    pass.stripe_session_id && pass.stripe_session_id !== existing?.stripe_session_id
+  ) || Boolean(existing && pass.plan && pass.plan !== existing.plan);
+  const resolvedPlan = pass.plan || existing?.plan || "monthly";
+  const createdAt = isNewPurchase || !existing?.created_at ? new Date().toISOString() : existing.created_at;
+  const expiresAt =
+    resolvedPlan === "starter"
+      ? new Date(Date.parse(createdAt) + STARTER_PASS_DURATION_MS).toISOString()
+      : null;
+
   const record: CandidatePassRecord = {
     id: existing?.id || `pass_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     email: normalizedEmail,
@@ -85,10 +135,12 @@ export async function saveCandidatePass(pass: {
     currency: (pass.currency || existing?.currency || "USD").toUpperCase(),
     stripe_session_id: pass.stripe_session_id || existing?.stripe_session_id || null,
     stripe_payment_intent: pass.stripe_payment_intent || existing?.stripe_payment_intent || null,
-    status: pass.status || existing?.status || "active",
-    plan: pass.plan || existing?.plan || "monthly",
-    created_at: existing?.created_at || new Date().toISOString(),
+    status: pass.status || (isNewPurchase ? "active" : existing?.status) || "active",
+    plan: resolvedPlan,
+    created_at: createdAt,
+    expires_at: expiresAt,
     last_digest_sent_at: existing?.last_digest_sent_at || null,
+    upgrade_reminder_sent_at: isNewPurchase ? null : existing?.upgrade_reminder_sent_at || null,
     target_roles: pass.target_roles || existing?.target_roles || [],
     selected_categories: pass.selected_categories || existing?.selected_categories || [],
     saved_job_ids: pass.saved_job_ids || existing?.saved_job_ids || [],
@@ -138,7 +190,12 @@ export async function getActiveCandidatePass(email: string): Promise<CandidatePa
   // Check local persistent database first
   const local = cache.get(normalizedEmail);
   if (local && local.status === "active") {
-    return local;
+    const expInfo = getPassExpirationInfo(local);
+    if (expInfo.isExpired) {
+      await expireCandidatePass(normalizedEmail);
+      return null;
+    }
+    return { ...local, expires_at: expInfo.expiresAt };
   }
 
   // Fallback to Supabase if configured
@@ -167,6 +224,12 @@ export async function getActiveCandidatePass(email: string): Promise<CandidatePa
             plan: data.plan || "monthly",
             created_at: data.created_at || new Date().toISOString(),
           };
+          const expInfo = getPassExpirationInfo(cloudRecord);
+          if (expInfo.isExpired) {
+            await expireCandidatePass(normalizedEmail);
+            return null;
+          }
+          cloudRecord.expires_at = expInfo.expiresAt;
           cache.set(normalizedEmail, cloudRecord);
           persistToDisk();
           return cloudRecord;
@@ -240,11 +303,48 @@ export async function deleteCandidatePass(email: string): Promise<boolean> {
 }
 
 /**
- * Returns all currently active candidate passes.
+ * Returns all currently active (non-expired) candidate passes.
  */
 export function getAllActiveCandidatePasses(): CandidatePassRecord[] {
   const cache = ensureCache();
-  return Array.from(cache.values()).filter((p) => p.status === "active");
+  return Array.from(cache.values()).filter(
+    (p) => p.status === "active" && !getPassExpirationInfo(p).isExpired
+  );
+}
+
+/**
+ * Returns active 7-Day Starter Pass holders on Day 5–6 (<= withinDays remaining)
+ * who have not yet received their upgrade reminder email.
+ */
+export function getExpiringStarterPasses(withinDays: number = 2): Array<CandidatePassRecord & { daysRemaining: number }> {
+  const cache = ensureCache();
+  const results: Array<CandidatePassRecord & { daysRemaining: number }> = [];
+  for (const pass of cache.values()) {
+    if (pass.status !== "active" || pass.plan !== "starter" || pass.upgrade_reminder_sent_at) {
+      continue;
+    }
+    const info = getPassExpirationInfo(pass);
+    if (!info.isExpired && info.daysRemaining !== null && info.daysRemaining <= withinDays) {
+      results.push({ ...pass, daysRemaining: info.daysRemaining });
+    }
+  }
+  return results;
+}
+
+/**
+ * Marks that the Day 5–6 upgrade reminder email has been sent to a starter pass holder.
+ */
+export async function markStarterUpgradeReminderSent(email: string): Promise<boolean> {
+  if (!email) return false;
+  const normalizedEmail = email.toLowerCase().trim();
+  const cache = ensureCache();
+  const existing = cache.get(normalizedEmail);
+  if (existing) {
+    existing.upgrade_reminder_sent_at = new Date().toISOString();
+    persistToDisk();
+    return true;
+  }
+  return false;
 }
 
 /**

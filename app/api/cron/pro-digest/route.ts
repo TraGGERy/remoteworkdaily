@@ -4,8 +4,13 @@ import {
   dispatchPro3DayDigest,
   getActiveProSubscribers,
 } from "@/lib/digest-service";
-import { getActiveCandidatePass } from "@/lib/candidate-passes-repository";
+import {
+  getActiveCandidatePass,
+  getExpiringStarterPasses,
+  markStarterUpgradeReminderSent,
+} from "@/lib/candidate-passes-repository";
 import { getUserProfileByEmail } from "@/lib/user-profiles-repository";
+import { sendStarterPassUpgradeEmail } from "@/lib/email/resend";
 
 export const dynamic = "force-dynamic";
 
@@ -82,12 +87,33 @@ async function handleProDigest(request: Request) {
     });
   }
 
-  // Batch dispatch to all due active Pro subscribers
+  // Batch dispatch to all due active Pro subscribers + Day 5–6 Starter Pass upgrade nudges
   try {
     const stats = await dispatchAllDuePro3DayDigests({ dryRun, force });
+
+    // Automated Day 5–6 Starter Pass ($2.99) -> Monthly ($9.99) / Lifetime ($29.99) upgrade reminders
+    const expiringStarters = getExpiringStarterPasses(2);
+    let upgradeRemindersSent = 0;
+    for (const starter of expiringStarters) {
+      if (dryRun) {
+        upgradeRemindersSent++;
+        continue;
+      }
+      const res = await sendStarterPassUpgradeEmail({
+        email: starter.email,
+        daysRemaining: starter.daysRemaining,
+      });
+      if (res.success) {
+        await markStarterUpgradeReminderSent(starter.email);
+        upgradeRemindersSent++;
+      }
+    }
+
     return NextResponse.json({
       success: true,
       ...stats,
+      starterUpgradeRemindersDue: expiringStarters.length,
+      starterUpgradeRemindersSent: upgradeRemindersSent,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

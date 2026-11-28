@@ -112,15 +112,24 @@ export async function POST(req: Request) {
         }).catch((err) => console.warn("[Resend Email Error - Candidate Pro]:", err));
       }
 
-      // Alert private Admin Telegram Bot ("🎉 New Pro Subscriber ($12/mo)!")
-      const isQuarterly = metadata.planId === "pro_quarterly";
-      const planBadge = isQuarterly ? "$29/quarter" : "$12/mo";
+      // Alert private Admin Telegram Bot with accurate plan label
+      const planIdVal = metadata.planId || "starter";
+      const planBadge =
+        planIdVal === "starter"
+          ? "7-Day Starter ($2.99)"
+          : planIdVal === "lifetime"
+          ? "Lifetime ($29.99)"
+          : planIdVal === "monthly"
+          ? "Monthly Pro ($9.99/mo)"
+          : planIdVal === "pro_quarterly"
+          ? "Quarterly ($29/quarter)"
+          : `$${((session.amount_total ?? 999) / 100).toFixed(2)}`;
       const tgText = [
-        `🎉 <b>New Pro Subscriber (${planBadge})!</b>`,
+        `🎉 <b>New Candidate Sale (${planBadge})!</b>`,
         `━━━━━━━━━━━━━━━━━━━━`,
         email ? `👤 <b>Customer:</b> ${email}` : null,
-        `📦 <b>Plan:</b> ${metadata.planId || "pro_monthly"}`,
-        `💵 <b>Amount:</b> $${((session.amount_total ?? (isQuarterly ? 2900 : 1200)) / 100).toFixed(2)}`,
+        `📦 <b>Plan:</b> ${planIdVal}`,
+        `💵 <b>Amount:</b> $${((session.amount_total ?? 299) / 100).toFixed(2)}`,
         `🔖 <b>Session ID:</b> <code>${session.id}</code>`,
       ].filter(Boolean).join("\n");
 

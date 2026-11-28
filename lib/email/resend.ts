@@ -38,7 +38,10 @@ export async function sendCandidatePaymentConfirmationEmail(params: {
 
   const plan = CANDIDATE_PRICING.plans[params.planId as keyof typeof CANDIDATE_PRICING.plans] || CANDIDATE_PRICING.plans.monthly;
   const isSubscription = plan.billingType === "subscription";
-  const renewalText = isSubscription
+  const isStarter = params.planId === "starter";
+  const renewalText = isStarter
+    ? "One-time $2.99 payment — Full 7-day Pro access, zero auto-renewal"
+    : isSubscription
     ? plan.interval === "week"
       ? "Auto-renews weekly at $6.99 (cancel anytime in your dashboard)"
       : "Auto-renews monthly at $9.99 (cancel anytime in your dashboard)"
@@ -93,7 +96,7 @@ export async function sendCandidatePaymentConfirmationEmail(params: {
         </div>
         <div class="receipt-row">
           <span>Billing Type</span>
-          <span>${plan.interval === "week" ? "Weekly" : plan.interval === "month" ? "Monthly" : "Lifetime"}</span>
+          <span>${isStarter ? "7-Day Starter Pass (One-Time)" : plan.interval === "week" ? "Weekly" : plan.interval === "month" ? "Monthly" : "Lifetime"}</span>
         </div>
         <div class="receipt-row">
           <span>Account Email</span>
@@ -611,3 +614,72 @@ export async function sendPro3DayDigestEmail(params: {
 }
 
 
+
+/**
+ * Sends a polite Day 5–6 reminder to $2.99 7-Day Starter Pass holders before their pass expires,
+ * inviting them to keep their momentum with Monthly Pro ($9.99/mo) or Lifetime Access ($29.99 once).
+ */
+export async function sendStarterPassUpgradeEmail(params: {
+  email: string;
+  daysRemaining: number;
+}): Promise<{ success: boolean; id?: string; error?: string }> {
+  const resend = getResendClient();
+  if (!resend) {
+    console.log(`[Resend Email Skipped - No API Key] Starter upgrade reminder for ${params.email}`);
+    return { success: false, error: "RESEND_API_KEY not configured" };
+  }
+
+  const dayText = params.daysRemaining <= 1 ? "tomorrow" : `in ${params.daysRemaining} days`;
+  const subject = `⏳ Your 7-Day Pass expires ${dayText} — keep your early-access edge`;
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${subject}</title>
+</head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#f8fafc; margin:0; padding:24px; color:#1e293b;">
+  <div style="max-width:580px; margin:0 auto; background:#ffffff; border-radius:16px; border:1px solid #e2e8f0; overflow:hidden;">
+    <div style="background:#0f172a; padding:26px 24px; text-align:center;">
+      <a href="https://remoteworkdaily.com" style="color:#ffffff; font-size:22px; font-weight:900; text-decoration:none;">RemoteWork<span style="color:#ff4742;">Daily</span></a>
+    </div>
+    <div style="padding:28px;">
+      <p style="font-size:12px; font-weight:800; text-transform:uppercase; color:#b45309; background:#fef3c7; display:inline-block; padding:4px 10px; border-radius:999px; margin:0 0 12px;">
+        No Auto-Renewal Reminder
+      </p>
+      <h1 style="font-size:21px; font-weight:800; color:#0f172a; margin:0 0 12px;">
+        Your $2.99 7-Day Starter Pass expires ${dayText}
+      </h1>
+      <p style="font-size:14px; line-height:1.6; color:#475569;">
+        Because your Starter Pass never auto-renews, you won't be charged automatically. If you're still actively applying and want to keep 6-hour early access, verified HR contact emails, and unlimited AI CV tailoring, lock in one of our ongoing plans:
+      </p>
+      <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:16px; margin:18px 0;">
+        <p style="margin:0 0 8px; font-size:14px; color:#0f172a;"><strong>Monthly Pro — $9.99/month</strong> (only 33¢/day · cancel anytime in 1 click)</p>
+        <p style="margin:0; font-size:14px; color:#0f172a;"><strong>Lifetime Access — $29.99 one-time</strong> (equals 3 months · pay once forever)</p>
+      </div>
+      <a href="https://remoteworkdaily.com/pro" style="display:block; text-align:center; background:#ff4742; color:#ffffff; font-weight:800; font-size:15px; padding:14px 24px; border-radius:10px; text-decoration:none; margin:20px 0;">
+        Keep My Early Access Running →
+      </a>
+      <p style="font-size:12px; color:#64748b; margin-top:16px;">
+        Already landed interviews? Congrats — reply and tell us! Questions? Email <a href="mailto:support@remoteworkdaily.com" style="color:#ff4742;">support@remoteworkdaily.com</a>.
+      </p>
+    </div>
+  </div>
+</body>
+</html>`;
+
+  try {
+    const data = await resend.emails.send({
+      from: getFromEmail(),
+      to: params.email,
+      subject,
+      html,
+    });
+    return { success: true, id: data.data?.id };
+  } catch (error: unknown) {
+    const msg = error instanceof Error ? error.message : String(error);
+    console.error("[Resend Error - Starter Upgrade Reminder]:", msg);
+    return { success: false, error: msg };
+  }
+}
