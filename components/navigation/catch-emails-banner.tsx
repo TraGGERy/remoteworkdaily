@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import { Mail, Check, X } from "lucide-react";
 
 export function CatchEmailsBanner() {
@@ -93,12 +92,6 @@ export function CatchEmailsBanner() {
             >
               Get alerts
             </button>
-            <Link
-              href="/hire-remotely"
-              className="hidden lg:inline-flex px-3.5 py-2 text-xs font-bold rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 border border-neutral-700 shrink-0 transition-colors"
-            >
-              Post a job
-            </Link>
           </form>
         )}
 

@@ -70,22 +70,21 @@ test("About House Page (/about): Enforces 4-stage verification pipeline and 60-d
   assert.ok(content.includes('href="/pricing"'), "must link to /pricing");
   assert.ok(content.includes('href="/features"'), "must link to /features");
   assert.ok(content.includes('href="/pro"'), "must link to /pro");
-  assert.ok(content.includes('href="/hire-remotely"'), "must link to /hire-remotely");
   assert.ok(content.includes('href="/tools/cv-tailor"'), "must link to /tools/cv-tailor");
   assert.ok(content.includes('href="/contact"'), "must link to /contact");
   assert.ok(content.includes('href="/privacy-policy"'), "must link to /privacy-policy");
   assert.ok(content.includes('href="/terms-and-conditions"'), "must link to /terms-and-conditions");
 });
 
-test("Pricing Money Page (/pricing): Validates metadata, canonical, FAQ schema, and transparent tiers", () => {
+test("Pricing Money Page (/pricing): Validates metadata, canonical, FAQ schema, and candidate-only tiers", () => {
   const pricingPath = path.resolve("app/pricing/page.tsx");
   assert.ok(fs.existsSync(pricingPath), "app/pricing/page.tsx must exist");
   const content = fs.readFileSync(pricingPath, "utf-8");
 
   assert.ok(content.includes("/pricing"), "must declare canonical URL for /pricing");
   assert.ok(content.includes("FAQPage"), "must contain Schema.org FAQPage or structured pricing data");
-  assert.ok(content.includes("6.99") || content.includes("$6.99"), "must disclose $6.99/wk pricing option");
-  assert.ok(content.includes("249") || content.includes("$249"), "must disclose $249 flat employer listing fee");
+  assert.ok(content.includes("2.99") || content.includes("$2.99"), "must disclose $2.99 7-day starter pass");
+  assert.ok(!content.includes("$249"), "must not promote $249 employer listing fee");
   assert.ok(content.includes("7-Day") || content.includes("Guarantee"), "must mention money-back guarantee");
 });
 
@@ -108,8 +107,7 @@ test("Existing Money Pages (/pro, /hire-remotely, /contact): Have canonicals and
   assert.ok(proContent.includes('"@type": "Product"'), "/pro must have Product schema");
 
   const hireContent = fs.readFileSync(path.resolve("app/hire-remotely/page.tsx"), "utf-8");
-  assert.ok(hireContent.includes("https://remoteworkdaily.com/hire-remotely"), "/hire-remotely must have canonical URL");
-  assert.ok(hireContent.includes('"@type": "FAQPage"'), "/hire-remotely must have FAQPage schema");
+  assert.ok(hireContent.includes('redirect("/pro")'), "/hire-remotely must redirect to /pro");
 
   const contactContent = fs.readFileSync(path.resolve("app/contact/page.tsx"), "utf-8");
   assert.ok(contactContent.includes("https://remoteworkdaily.com/contact"), "/contact must have canonical URL");

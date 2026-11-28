@@ -84,9 +84,6 @@ export function Footer() {
             <Link href="/remote-jobs.json" target="_blank" className="hover:text-[#FF4742] transition-colors">
               API Feed
             </Link>
-            <Link href="/hire-remotely" className="hover:text-[#FF4742] transition-colors">
-              Post a Job ($249)
-            </Link>
             <Link href="/privacy-policy" className="hover:text-[#FF4742] transition-colors">
               Privacy Policy
             </Link>

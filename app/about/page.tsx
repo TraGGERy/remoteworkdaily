@@ -403,10 +403,10 @@ export default function AboutPage() {
                 <span>Explore Features</span>
               </Link>
               <Link
-                href="/hire-remotely"
+                href="/pro"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-semibold text-sm border border-neutral-700 transition-all"
               >
-                <span>Post a Job ($249)</span>
+                <span>7-Day Starter Pass ($2.99)</span>
               </Link>
             </div>
           </div>
@@ -446,15 +446,12 @@ export default function AboutPage() {
               </div>
 
               <div className="flex flex-col gap-2.5">
-                <span className="font-bold text-neutral-900 dark:text-neutral-100">Employers</span>
-                <Link href="/hire-remotely" className="hover:text-[#FF4742] transition-colors">
-                  Post a Remote Job ($249)
-                </Link>
-                <Link href="/contact" className="hover:text-[#FF4742] transition-colors">
-                  Submit Company Career ATS
-                </Link>
+                <span className="font-bold text-neutral-900 dark:text-neutral-100">Companies &amp; Support</span>
                 <Link href="/companies" className="hover:text-[#FF4742] transition-colors">
                   Browse Verified Companies
+                </Link>
+                <Link href="/contact" className="hover:text-[#FF4742] transition-colors">
+                  Contact Candidate Support
                 </Link>
               </div>
 

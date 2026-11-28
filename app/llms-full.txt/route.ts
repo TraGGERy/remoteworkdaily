@@ -37,20 +37,15 @@ Every job listing page on Remote Work Daily provides Google-compliant Schema.org
 - baseSalary: MonetaryAmount with QuantitativeValue
 - hiringOrganization: Organization with sameAs verified URLs
 
-## 4. Pricing & Monetization
-- Candidates / Job Seekers (CareerHound Model):
-  - Weekly Sprint: $6.99/week (Auto-renew, cancel anytime)
-  - Monthly Pro: $17.99/month (Most popular, 60-day interview guarantee)
-  - Lifetime Access: $49.99 one-time (Perpetual access, 7-day money-back refund guarantee)
-- Employers: Transparent base fee of $249 for a 30-day verified listing. Optional add-ons:
-  - Sticky pin to the top of the directory: +$89
-  - Coral highlight badge: +$49
-  - Newsletter Blast (120,000+ readers): +$99
-  - Social media promotion (Twitter/LinkedIn): +$69
+## 4. Pricing (100% Built for Remote Job Seekers)
+- Free Tier: 3 free direct company-portal applies per day on standard listings
+- 7-Day Starter Pass: $2.99 one-time (No auto-renewal, full 7-day Pro access)
+- Monthly Pro: $17.99/month (Most popular, 6-hour early access, verified HR emails, 60-day interview guarantee)
+- Lifetime Access: $49.99 one-time (Perpetual access, 7-day money-back refund guarantee)
 
-## 5. Contact & Editorial Inquiries
+## 5. Contact & Support
 - Website: ${baseUrl}
-- Employer Support: ${baseUrl}/hire-remotely
+- Support: support@remoteworkdaily.com
 `;
 
   return new Response(content, {

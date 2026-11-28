@@ -3,27 +3,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
-test("Landing Page Buyers: /hire-remotely has full-funnel AIDA sections, schemas, and clean branding", () => {
+test("Landing Page Buyers: /hire-remotely redirects cleanly to candidate /pro plans", () => {
   const hirePath = path.resolve("app/hire-remotely/page.tsx");
   assert.ok(fs.existsSync(hirePath), "app/hire-remotely/page.tsx must exist");
   const content = fs.readFileSync(hirePath, "utf-8");
 
-  // AIDA/PAS Section inclusions
-  assert.ok(content.includes("EmployerHero"), "must render EmployerHero");
-  assert.ok(content.includes("EmployerComparisonTable"), "must render EmployerComparisonTable");
-  assert.ok(content.includes("EmployerValuePillars"), "must render EmployerValuePillars");
-  assert.ok(content.includes("EmployerTestimonials"), "must render EmployerTestimonials");
-  assert.ok(content.includes("EmployerFaq"), "must render EmployerFaq");
-  assert.ok(content.includes("JobPostForm"), "must render JobPostForm");
-
-  // Canonical and Structured Data
-  assert.ok(
-    content.includes("https://remoteworkdaily.com/hire-remotely"),
-    "must have canonical url"
-  );
-  assert.ok(content.includes('"@type": "FAQPage"'), "must include FAQPage schema");
-  assert.ok(content.includes('"@type": "Product"'), "must include Product schema");
-  assert.ok(content.includes('price: "249.00"') || content.includes('"price": "249.00"'), "must specify $249 flat price in schema");
+  assert.ok(content.includes('redirect("/pro")'), "/hire-remotely must redirect to /pro");
 });
 
 test("Landing Page Buyers: Employer form and Stripe checkout contain zero RemoteOK brand errors", () => {
@@ -76,26 +61,26 @@ test("Landing Page Buyers: /pro candidate landing page has complete value pillar
   assert.ok(content.includes('"49.99"'), "schema must include lifetime tier $49.99");
 });
 
-test("Landing Page Buyers: Navigation and sitemap funnel both B2B and B2C buyers", () => {
+test("Landing Page Buyers: Navigation, hero, and sitemap focus 100% on remote job seekers", () => {
   const headerPath = path.resolve("components/navigation/header.tsx");
   const headerContent = fs.readFileSync(headerPath, "utf-8");
   assert.ok(headerContent.includes('href="/pro"'), "Header must link to /pro");
-  assert.ok(headerContent.includes('href="/hire-remotely"'), "Header must link to /hire-remotely");
+  assert.ok(!headerContent.includes('href="/hire-remotely"'), "Header must not promote employer /hire-remotely");
 
   const footerPath = path.resolve("components/navigation/footer.tsx");
   const footerContent = fs.readFileSync(footerPath, "utf-8");
   assert.ok(footerContent.includes('href="/pro"'), "Footer must link to /pro");
-  assert.ok(footerContent.includes('href="/hire-remotely"'), "Footer must link to /hire-remotely");
+  assert.ok(!footerContent.includes('href="/hire-remotely"'), "Footer must not promote employer /hire-remotely");
 
   const sitemapPath = path.resolve("app/sitemap.xml/route.ts");
   const sitemapContent = fs.readFileSync(sitemapPath, "utf-8");
   assert.ok(sitemapContent.includes("${baseUrl}/pro"), "Sitemap must include /pro");
-  assert.ok(sitemapContent.includes("${baseUrl}/hire-remotely"), "Sitemap must include /hire-remotely");
+  assert.ok(!sitemapContent.includes("${baseUrl}/hire-remotely"), "Sitemap must exclude /hire-remotely");
 
   const homePath = path.resolve("app/page.tsx");
   const homeContent = fs.readFileSync(homePath, "utf-8");
   assert.ok(homeContent.includes('href="/pro"'), "Homepage hero must link to /pro");
-  assert.ok(homeContent.includes('href="/hire-remotely"'), "Homepage hero must link to /hire-remotely");
+  assert.ok(!homeContent.includes('href="/hire-remotely"'), "Homepage hero must not promote employer /hire-remotely");
 });
 
 test("Landing Page Buyers: Candidate pricing is synchronized across constants and pricing card displays", () => {

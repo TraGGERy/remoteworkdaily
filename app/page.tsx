@@ -62,13 +62,6 @@ export default function Home() {
             <span>⚡ Unlock 6-Hour Early Access &amp; HR Emails — $2.99 7-Day Pass (No Auto-Renew)</span>
             <span className="font-extrabold">→</span>
           </Link>
-          <Link
-            href="/hire-remotely"
-            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
-          >
-            <span>Hiring? Post a role</span>
-            <span>→</span>
-          </Link>
         </div>
       </div>
 
