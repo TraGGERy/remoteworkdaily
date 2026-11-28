@@ -54,7 +54,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 120;
+export const revalidate = 43200;
 
 export default function RemoteJobsForIntrovertsPage() {
   const allJobs = getAllJobs();

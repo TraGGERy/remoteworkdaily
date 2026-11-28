@@ -92,7 +92,7 @@ export async function GET(request?: Request) {
         headers: {
           "Cache-Control": shouldSync || shouldRefresh
             ? "no-cache, no-store, must-revalidate"
-            : "public, s-maxage=60, stale-while-revalidate=300",
+            : "public, s-maxage=3600, stale-while-revalidate=86400",
         },
       }
     );
@@ -120,7 +120,7 @@ export async function GET(request?: Request) {
       headers: {
         "Cache-Control": shouldSync || shouldRefresh
           ? "no-cache, no-store, must-revalidate"
-          : "public, s-maxage=60, stale-while-revalidate=300",
+          : "public, s-maxage=3600, stale-while-revalidate=86400",
       },
     }
   );
