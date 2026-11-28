@@ -36,32 +36,38 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(topSchemas) }}
       />
 
-      {/* Hero Headline */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-2 text-center">
-        <h1 className="text-2xl sm:text-4xl md:text-5xl font-black text-neutral-900 dark:text-white tracking-tight leading-tight">
-          Find jobs posted on <span className="text-[#FF4742]">company websites</span>
+      {/* Focused Candidate-First Hero */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5 pb-3 text-center">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-800/60 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 mb-3">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span>{allJobs.length.toLocaleString()} live company-direct roles · 3 free direct applies today</span>
+        </div>
+
+        <h1 className="text-2xl sm:text-4xl md:text-[42px] font-black text-neutral-900 dark:text-white tracking-tight leading-[1.12] max-w-3xl mx-auto">
+          Apply straight on <span className="text-[#FF4742]">company websites</span>—skip the 500-applicant queue
         </h1>
-        <p className="text-xs sm:text-base text-neutral-500 dark:text-neutral-400 mt-2 max-w-2xl mx-auto">
-          Browse verified remote positions straight from official company career portals and direct ATS boards. Zero recruiter spam, 100% transparent pay, direct application links.
+
+        <p className="text-xs sm:text-sm md:text-base text-neutral-600 dark:text-neutral-400 mt-2.5 max-w-2xl mx-auto leading-relaxed">
+          Verified remote roles pulled directly from Greenhouse, Lever, and Ashby career portals with upfront salary ranges and zero recruiter spam.
         </p>
 
-        {/* Dual Buyer Conversion Banners */}
-        <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+        {/* Single Focused Candidate Value Pill */}
+        <div className="flex flex-wrap items-center justify-center gap-3 mt-3.5">
           <Link
             href="/pro"
             data-ml-goal="pricing_cta"
             data-ml-goal-location="hero_top_pill"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300/80 dark:border-amber-800/80 text-xs font-bold text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-all hover:scale-[1.02] shadow-2xs"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-bold hover:bg-[#FF4742] dark:hover:bg-[#FF4742] dark:hover:text-white transition-all shadow-sm"
           >
-            <span>⚡ Beat 500+ applicants with 6-Hour Early Access</span>
-            <span className="text-amber-600 dark:text-amber-400 font-extrabold">→</span>
+            <span>⚡ Unlock 6-Hour Early Access &amp; HR Emails — $2.99 7-Day Pass (No Auto-Renew)</span>
+            <span className="font-extrabold">→</span>
           </Link>
           <Link
             href="/hire-remotely"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-neutral-100 dark:bg-neutral-900 border border-neutral-300/80 dark:border-neutral-700 text-xs font-bold text-neutral-800 dark:text-neutral-200 hover:bg-neutral-200/70 dark:hover:bg-neutral-800 transition-all hover:scale-[1.02] shadow-2xs"
+            className="hidden sm:inline-flex items-center gap-1 text-xs font-semibold text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white transition-colors"
           >
-            <span>🏢 Hiring senior talent? Post to 2.5M+ remote workers ($249)</span>
-            <span className="text-[#FF4742] font-extrabold">→</span>
+            <span>Hiring? Post a role</span>
+            <span>→</span>
           </Link>
         </div>
       </div>

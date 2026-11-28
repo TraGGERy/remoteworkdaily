@@ -8,10 +8,21 @@ export function CatchEmailsBanner() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [hasScrolled, setHasScrolled] = useState(false);
 
   useEffect(() => {
     const isClosed = sessionStorage.getItem("remoteok_catch_emails_closed");
-    if (isClosed) setTimeout(() => setClosed(true), 0);
+    if (isClosed) {
+      setTimeout(() => setClosed(true), 0);
+      return;
+    }
+    const onScroll = () => {
+      if (window.scrollY > 750) {
+        setHasScrolled(true);
+      }
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -42,7 +53,7 @@ export function CatchEmailsBanner() {
     sessionStorage.setItem("remoteok_catch_emails_closed", "true");
   };
 
-  if (closed) return null;
+  if (closed || !hasScrolled) return null;
 
   return (
     <aside aria-label="Job alerts subscription" className="fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-4 bg-neutral-900/95 dark:bg-neutral-950/95 text-white border-t border-neutral-800 backdrop-blur-md shadow-2xl transition-all">
@@ -56,7 +67,7 @@ export function CatchEmailsBanner() {
               Get notified of high-paying remote jobs with verified salaries
             </h2>
             <p className="text-xs text-neutral-400">
-              Join 120,000+ remote workers getting hand-picked jobs delivered daily.
+              Free daily digest of newly posted company-direct roles. Unsubscribe in 1 click.
             </p>
           </div>
         </div>

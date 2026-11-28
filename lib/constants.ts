@@ -198,7 +198,7 @@ export const JOB_POSTING_PRICING = {
     remedyText: "If you do not receive at least 5 qualified applicants within 14 days, we will re-pin your job post to the top for 30 additional days at no charge.",
   },
 };
-export type CandidatePlanId = "weekly" | "monthly" | "lifetime" | "pro_monthly" | "pro_quarterly";
+export type CandidatePlanId = "starter" | "weekly" | "monthly" | "lifetime" | "pro_monthly" | "pro_quarterly";
 
 export interface CandidateSubscriptionPlan {
   id: CandidatePlanId;
@@ -216,7 +216,8 @@ export interface CandidateSubscriptionPlan {
 /**
  * Job seeker candidate subscription and access catalog.
  *
- * Implements CareerHound.io's subscription-based model:
+ * Implements a low-friction Starter Pass + 3-tier Pro model:
+ * - 7-Day Starter Pass ($2.99 one-time, zero auto-renewal — risk-free trial)
  * - Weekly Sprint ($6.99/week, auto-renews, cancel anytime)
  * - Monthly Pro ($17.99/month, auto-renews, cancel anytime, Most Popular)
  * - Lifetime Access ($49.99, one-time payment, perpetual access)
@@ -228,6 +229,24 @@ export interface CandidateSubscriptionPlan {
 export const CANDIDATE_PRICING = {
   currency: "USD",
   plans: {
+    starter: {
+      id: "starter" as CandidatePlanId,
+      name: "7-Day Starter Pass",
+      price: 2.99,
+      interval: "week" as const,
+      billingType: "one-time" as const,
+      billingTerms: "$2.99 one-time payment • Never auto-renews • Full 7-day access",
+      badge: "No Auto-Renew",
+      isPopular: true,
+      description: "Try full Early Access, unlimited direct ATS links, and verified HR contacts for 7 days with zero subscription commitment.",
+      features: [
+        "🔥 6-Hour Early Access to fresh roles (<15 applicants)",
+        "Unlimited Direct ATS Links (Greenhouse, Lever, Ashby)",
+        "📬 Verified HR & Hiring Manager Direct Emails",
+        "✨ AI Job Match Score & Resume Tailoring",
+        "💳 One-time $2.99 — zero recurring charges",
+      ],
+    },
     weekly: {
       id: "weekly" as CandidatePlanId,
       name: "Weekly Sprint",

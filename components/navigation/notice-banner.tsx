@@ -1,49 +1,52 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import { X } from "lucide-react";
+import { ExternalLink, X } from "lucide-react";
 
+/**
+ * Smart In-App Browser Rescue Bar.
+ * Only renders when a visitor opens the site inside a restricted mobile WebView
+ * (Facebook, Instagram, TikTok, LinkedIn), where Google OAuth & saved wallet payments often fail.
+ * Normal desktop & mobile browsers stay 100% uncluttered so jobs appear above the fold.
+ */
 export function NoticeBanner() {
+  const [isInAppBrowser, setIsInAppBrowser] = useState(false);
   const [dismissed, setDismissed] = useState(false);
 
   useEffect(() => {
-    const isDismissed = localStorage.getItem("remotework_notice_dismissed");
-    if (isDismissed) {
-      setTimeout(() => setDismissed(true), 0);
+    if (typeof window === "undefined") return;
+    const ua = navigator.userAgent || "";
+    const inApp = /FBAN|FBAV|Instagram|TikTok|BytedanceWebview|LinkedInApp/i.test(ua);
+    const wasDismissed = sessionStorage.getItem("rwd_webview_banner_dismissed") === "true";
+    if (inApp && !wasDismissed) {
+      setIsInAppBrowser(true);
     }
   }, []);
 
   const handleDismiss = () => {
     setDismissed(true);
-    localStorage.setItem("remotework_notice_dismissed", "true");
+    try {
+      sessionStorage.setItem("rwd_webview_banner_dismissed", "true");
+    } catch {}
   };
 
-  if (dismissed) return null;
+  if (!isInAppBrowser || dismissed) return null;
 
   return (
-    <div className="relative border-b border-red-200 dark:border-red-950/60 bg-gradient-to-r from-red-50 via-white to-red-50 dark:from-neutral-950 dark:via-neutral-900 dark:to-neutral-950 py-3 px-3 sm:px-6 pr-10 sm:pr-12 text-center">
-      <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 text-xs sm:text-sm">
-        <div className="flex items-center gap-2 font-medium text-neutral-800 dark:text-neutral-200">
-          <span className="flex h-2 w-2 rounded-full bg-[#FF4742] animate-pulse shrink-0" />
-          <span>
-            Post a job to reach <strong className="text-neutral-900 dark:text-white font-extrabold">2,500,000+</strong> remote workers worldwide.
-          </span>
-        </div>
-        <Link
-          href="/hire-remotely"
-          className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold rounded-lg bg-[#FF4742] text-white hover:bg-[#e03a35] transition-colors shadow-sm shrink-0"
-        >
-          <span>Post a remote job</span>
-          <span>→</span>
-        </Link>
+    <div className="relative border-b border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/50 py-2 px-3 sm:px-6 pr-10 text-center">
+      <div className="max-w-5xl mx-auto flex items-center justify-center gap-2 text-xs font-medium text-amber-950 dark:text-amber-200">
+        <ExternalLink className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+        <span>
+          Using an in-app browser? Tap <strong>⋯</strong> &rarr; <strong>Open in Safari / Chrome</strong> for 1-tap apply &amp; Apple/Google Pay.
+        </span>
       </div>
       <button
+        type="button"
         onClick={handleDismiss}
-        aria-label="Dismiss banner"
-        className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 flex items-center justify-center p-1 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+        aria-label="Dismiss browser notice"
+        className="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 flex items-center justify-center text-amber-700/70 hover:text-amber-900 dark:text-amber-300 rounded-lg"
       >
-        <X className="w-4 h-4" />
+        <X className="w-3.5 h-3.5" />
       </button>
     </div>
   );

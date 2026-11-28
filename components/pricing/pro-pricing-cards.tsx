@@ -7,7 +7,7 @@ import { useSubscription } from "@/components/auth/subscription-context";
 
 export function ProPricingCards() {
   const { openUpgradeModal, userEmail, hasActiveSubscription, subscriptionPlan } = useSubscription();
-  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("monthly");
+  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("starter");
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -28,21 +28,21 @@ export function ProPricingCards() {
 
   const plans = [
     {
-      id: "weekly" as CandidatePlanId,
-      name: "Weekly Sprint",
-      price: "$6.99",
-      period: "/ week",
-      billing: "$6.99 billed weekly · Auto-renews · Cancel anytime",
-      badge: "Sprint Search",
+      id: "starter" as CandidatePlanId,
+      name: "7-Day Starter Pass",
+      price: "$2.99",
+      period: "one-time",
+      billing: "$2.99 one-time · Zero auto-renewal · Full 7-day access",
+      badge: "Risk-Free Starter",
       highlighted: false,
-      cta: "Start Weekly Sprint",
-      description: "Ideal for active applicants conducting a fast 1-2 week job search sprint.",
+      cta: "Get 7-Day Pass ($2.99)",
+      description: "Save vs. $6.99/wk recurring — try Early Access, direct ATS links, and verified HR contacts for 7 days with zero subscription commitment.",
       features: [
         "🔥 6-Hour Early Access to new roles",
-        "Direct ATS Application Links unlocked",
-        "Direct Company Career stream access",
+        "Unlimited Direct ATS Application Links",
         "📬 Unlocked Verified HR Contact Emails",
         "✨ AI Job Match Score & Tailor Preview",
+        "💳 One-time $2.99 — never auto-renews",
       ],
     },
     {

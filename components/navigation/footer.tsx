@@ -17,7 +17,11 @@ export function Footer() {
               © {new Date().getFullYear()} Remote Work Daily
             </span>
             <span className="hidden sm:inline text-neutral-300 dark:text-neutral-700">|</span>
-            <span>Find jobs posted on company websites</span>
+            <span>Direct company-website jobs · Payments secured by Stripe</span>
+            <span className="hidden sm:inline text-neutral-300 dark:text-neutral-700">|</span>
+            <a href="mailto:support@remoteworkdaily.com" className="hover:text-[#FF4742] transition-colors font-medium">
+              support@remoteworkdaily.com
+            </a>
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6 font-medium">

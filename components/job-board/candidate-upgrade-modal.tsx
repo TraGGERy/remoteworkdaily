@@ -15,7 +15,7 @@ export function CandidateUpgradeModal() {
   } = useSubscription();
 
   const [email, setEmail] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("weekly");
+  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("starter");
   const [isProcessing, setIsProcessing] = useState(false);
   const [purchased, setPurchased] = useState(false);
 
@@ -39,7 +39,7 @@ export function CandidateUpgradeModal() {
 
   if (!isUpgradeModalOpen) return null;
 
-  const activePlanDetails = CANDIDATE_PRICING.plans[selectedPlan] || CANDIDATE_PRICING.plans.weekly;
+  const activePlanDetails = CANDIDATE_PRICING.plans[selectedPlan] || CANDIDATE_PRICING.plans.starter;
 
   const handleClose = () => {
     setPurchased(false);
@@ -212,27 +212,27 @@ export function CandidateUpgradeModal() {
                 Select Your Plan:
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {/* Weekly Tier */}
+                {/* 7-Day Starter Tier (One-Time, Zero Auto-Renew) */}
                 <button
                   type="button"
                   data-ml-goal="pricing_cta"
-                  data-ml-goal-plan="weekly"
-                  onClick={() => setSelectedPlan("weekly")}
+                  data-ml-goal-plan="starter"
+                  onClick={() => setSelectedPlan("starter")}
                   className={`relative p-3 rounded-2xl border text-left transition-all ${
-                    selectedPlan === "weekly"
+                    selectedPlan === "starter"
                       ? "border-[#FF4742] bg-red-50/40 dark:bg-red-950/20 shadow-md ring-2 ring-[#FF4742]/30"
                       : "border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-800/50 hover:border-neutral-300 dark:hover:border-neutral-700"
                   }`}
                 >
-                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
-                    Sprint Search
+                  <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60">
+                    No Auto-Renew
                   </span>
                   <div className="mt-2">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$6.99</span>
-                    <span className="text-xs text-neutral-500">/week</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$2.99</span>
+                    <span className="text-xs text-neutral-500"> / 7 days</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 leading-tight">
-                    Auto-renews weekly. Cancel anytime in 1 click.
+                    One-time pass. Never renews. Risk-free trial.
                   </p>
                 </button>
 
@@ -297,13 +297,13 @@ export function CandidateUpgradeModal() {
             </div>
 
             {/* Money-Back Guarantee */}
-            <div className="p-2.5 rounded-xl bg-emerald-950/30 border border-emerald-800/40 text-emerald-300 text-xs flex items-center justify-between gap-3">
+            <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/50 text-emerald-900 dark:text-emerald-200 text-xs flex items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <div>
-                  <span className="font-bold text-emerald-200 block">7-Day 100% Money-Back Guarantee</span>
-                  <span className="text-[10px] text-emerald-400/90">
-                    Full refund in 1-click if not completely satisfied. Plus 60-day interview guarantee.
+                  <span className="font-bold text-emerald-900 dark:text-emerald-200 block">7-Day 100% Money-Back Guarantee</span>
+                  <span className="text-[11px] text-emerald-700 dark:text-emerald-400/90">
+                    Full refund in 1-click if not completely satisfied. Email support@remoteworkdaily.com anytime.
                   </span>
                 </div>
               </div>
@@ -335,7 +335,9 @@ export function CandidateUpgradeModal() {
                 <Lock className="w-4 h-4" />
                 <span>
                   {isProcessing
-                    ? "Processing..."
+                    ? "Redirecting to secure checkout..."
+                    : selectedPlan === "starter"
+                    ? `Unlock 7-Day Full Access — $${activePlanDetails.price} One-Time`
                     : selectedPlan === "lifetime"
                     ? `Get Lifetime Access ($${activePlanDetails.price})`
                     : `Subscribe to ${activePlanDetails.name} ($${activePlanDetails.price}/${activePlanDetails.interval})`}
@@ -346,8 +348,8 @@ export function CandidateUpgradeModal() {
                 <p className="text-[11px] font-bold text-neutral-800 dark:text-neutral-200">
                   {activePlanDetails.billingTerms}
                 </p>
-                <p className="text-[10px] text-neutral-400">
-                  Encrypted checkout via Stripe. Self-serve cancel anytime from dashboard.
+                <p className="text-[10px] text-neutral-500 dark:text-neutral-400">
+                  Apple Pay · Google Pay · Link · Debit &amp; Credit Cards via Stripe
                 </p>
               </div>
             </form>

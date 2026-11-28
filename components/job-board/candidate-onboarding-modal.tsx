@@ -50,19 +50,37 @@ export function CandidateOnboardingModal({
       if (localCompleted || sessionCompleted || sessionShown || cookieCompleted || hasSub || hasDraft) {
         return;
       }
-
-      // Mark as shown in this session so it never triggers a second time in this browser session
-      sessionStorage.setItem("rwd_onboarding_shown", "true");
     }
 
-    // Only show for first-time unauthenticated visitors 2s after arrival
-    // Delay popup on mobile and in-app webviews (e.g. Facebook) to prevent immediate bounce
-    const isMobileOrFb =
-      typeof window !== "undefined" &&
-      (window.innerWidth < 768 || /FBAN|FBAV|Instagram|TikTok/i.test(navigator.userAgent));
-    const delay = isMobileOrFb ? 7000 : 3500;
-    const timer = setTimeout(() => setIsOpen(true), delay);
-    return () => clearTimeout(timer);
+    // Never ambush first-time visitors in the first few seconds (caused 86% immediate dismissal).
+    // Only invite personalization after genuine browsing engagement (scrolled > 1400px AND 30s on page).
+    let engaged = false;
+    let timeElapsed = false;
+
+    const tryOpen = () => {
+      if (engaged && timeElapsed) {
+        sessionStorage.setItem("rwd_onboarding_shown", "true");
+        setIsOpen(true);
+      }
+    };
+
+    const handleScroll = () => {
+      if (window.scrollY > 1400) {
+        engaged = true;
+        tryOpen();
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    const timer = setTimeout(() => {
+      timeElapsed = true;
+      tryOpen();
+    }, 30000);
+
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, [isLoading, isOnboardingCompleted, hasActiveSubscription, isSignedIn, markOnboardingCompleted]);
 
   const handleDismiss = useCallback(() => {
