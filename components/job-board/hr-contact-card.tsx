@@ -50,7 +50,7 @@ export function HrContactCard({ employerEmail, companyName, jobTitle }: HrContac
     },
     cold_email: {
       title: "📬 High-Signal Cold Email (A/B Tested)",
-      badge: "Subject: ${jobTitle} — Immediate Impact at ${companyName}",
+      badge: `Subject: ${jobTitle} — Immediate Impact at ${companyName}`,
       body: `Subject: ${jobTitle} at ${companyName} — High-Ownership Candidate
 
 Hi ${companyName} Hiring Team,

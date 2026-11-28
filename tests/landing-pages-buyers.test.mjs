@@ -56,9 +56,9 @@ test("Landing Page Buyers: /pro candidate landing page has complete value pillar
   );
   assert.ok(content.includes('"@type": "FAQPage"'), "must include FAQPage schema");
   assert.ok(content.includes('"@type": "Product"'), "must include Product schema");
-  assert.ok(content.includes('"6.99"'), "schema must include weekly tier $6.99");
-  assert.ok(content.includes('"17.99"'), "schema must include monthly tier $17.99");
-  assert.ok(content.includes('"49.99"'), "schema must include lifetime tier $49.99");
+  assert.ok(content.includes('"2.99"'), "schema must include starter pass $2.99");
+  assert.ok(content.includes('"9.99"'), "schema must include monthly tier $9.99");
+  assert.ok(content.includes('"29.99"'), "schema must include lifetime tier $29.99");
 });
 
 test("Landing Page Buyers: Navigation, hero, and sitemap focus 100% on remote job seekers", () => {
@@ -86,15 +86,15 @@ test("Landing Page Buyers: Navigation, hero, and sitemap focus 100% on remote jo
 test("Landing Page Buyers: Candidate pricing is synchronized across constants and pricing card displays", () => {
   const constantsPath = path.resolve("lib/constants.ts");
   const constantsContent = fs.readFileSync(constantsPath, "utf-8");
-  assert.ok(constantsContent.includes("price: 6.99"), "constants must have weekly plan $6.99");
-  assert.ok(constantsContent.includes("price: 17.99"), "constants must have monthly plan $17.99");
-  assert.ok(constantsContent.includes("price: 49.99"), "constants must have lifetime plan $49.99");
+  assert.ok(constantsContent.includes("price: 2.99"), "constants must have starter pass $2.99");
+  assert.ok(constantsContent.includes("price: 9.99"), "constants must have monthly plan $9.99");
+  assert.ok(constantsContent.includes("price: 29.99"), "constants must have lifetime plan $29.99");
 
   const cardsPath = path.resolve("components/pricing/pro-pricing-cards.tsx");
   const cardsContent = fs.readFileSync(cardsPath, "utf-8");
-  assert.ok(cardsContent.includes("6.99"), "cards must display $6.99");
-  assert.ok(cardsContent.includes("17.99"), "cards must display $17.99");
-  assert.ok(cardsContent.includes("49.99"), "cards must display $49.99");
+  assert.ok(cardsContent.includes("2.99"), "cards must display $2.99");
+  assert.ok(cardsContent.includes("9.99"), "cards must display $9.99");
+  assert.ok(cardsContent.includes("29.99"), "cards must display $29.99");
 });
 
 test("Landing Page Buyers: /hire-remotely supports company logo upload and Plaid ACH payment rail", () => {

@@ -252,11 +252,11 @@ export function CandidateUpgradeModal() {
                     Most Popular
                   </span>
                   <div className="mt-2">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$17.99</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$9.99</span>
                     <span className="text-xs text-neutral-500">/month</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 leading-tight">
-                    Standard search. Cancel anytime in 1 click.
+                    Full search. Cancel anytime in 1 click.
                   </p>
                 </button>
 
@@ -276,11 +276,11 @@ export function CandidateUpgradeModal() {
                     Best Value
                   </span>
                   <div className="mt-2">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$49.99</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$29.99</span>
                     <span className="text-xs text-neutral-500"> one-time</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 leading-tight">
-                    Pay once. Lifetime access forever.
+                    Equals 3 months. Lifetime access forever.
                   </p>
                 </button>
               </div>

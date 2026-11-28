@@ -40,8 +40,8 @@ Every job listing page on Remote Work Daily provides Google-compliant Schema.org
 ## 4. Pricing (100% Built for Remote Job Seekers)
 - Free Tier: 3 free direct company-portal applies per day on standard listings
 - 7-Day Starter Pass: $2.99 one-time (No auto-renewal, full 7-day Pro access)
-- Monthly Pro: $17.99/month (Most popular, 6-hour early access, verified HR emails, 60-day interview guarantee)
-- Lifetime Access: $49.99 one-time (Perpetual access, 7-day money-back refund guarantee)
+- Monthly Pro: $9.99/month (Most popular, 6-hour early access, verified HR emails, 60-day interview guarantee)
+- Lifetime Access: $29.99 one-time (Perpetual access, 7-day money-back refund guarantee)
 
 ## 5. Contact & Support
 - Website: ${baseUrl}

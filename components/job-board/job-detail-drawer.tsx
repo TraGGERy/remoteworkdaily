@@ -239,6 +239,38 @@ export function JobDetailDrawer({
         </div>
       </div>
 
+      {/* 3-Step First-Job Winning Playbook */}
+      <div className="my-4 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/50 dark:from-emerald-950/20 dark:via-neutral-900 dark:to-sky-950/20">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            🎯 How to Land This Role (3-Step Playbook)
+          </span>
+          <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400">
+            Beats 95% of generic applicants
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
+            <span className="font-black text-emerald-600 dark:text-emerald-400 block">1. Tailor CV (60s)</span>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+              Click AI Tailor below to match {isLockedEarlyAccess ? "this role" : job.company}&apos;s exact ATS keywords &amp; download PDF.
+            </p>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
+            <span className="font-black text-[#FF4742] block">2. Apply Direct</span>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+              Submit straight to {isLockedEarlyAccess ? "the company" : job.company}&apos;s official portal (3 free daily applies included).
+            </p>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
+            <span className="font-black text-sky-600 dark:text-sky-400 block">3. DM Hiring Lead</span>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+              Copy the ready-made Sniper DM below &amp; message the hiring manager right after applying.
+            </p>
+          </div>
+        </div>
+      </div>
+
       {/* Verified Task & Bounty Metadata Dossier */}
       {isTask && (
         <div className="my-5 p-5 sm:p-6 rounded-2xl border-2 border-amber-400/50 bg-gradient-to-br from-amber-50/70 via-white to-orange-50/30 dark:from-neutral-900 dark:via-neutral-900 dark:to-neutral-950 shadow-lg space-y-4">

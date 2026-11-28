@@ -250,7 +250,7 @@ export function JobTable({
                   </span>
                   <span className="text-[10px] font-black uppercase text-[#FF4742] block">Monthly Pro</span>
                   <div className="mt-1">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$17.99</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$9.99</span>
                     <span className="text-xs text-neutral-500"> / month</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
@@ -264,11 +264,11 @@ export function JobTable({
                 >
                   <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block">Lifetime Access</span>
                   <div className="mt-1">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$49.99</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$29.99</span>
                     <span className="text-xs text-neutral-500"> one-time</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-                    Pay once. Perpetual access for your career.
+                    Pay once (equals 3 months). Perpetual access forever.
                   </p>
                 </div>
               </div>

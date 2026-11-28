@@ -249,14 +249,14 @@ export function CandidateOnboardingModal({
                 </span>
                 <span className="text-[10px] font-black uppercase text-[#FF4742] block">Monthly Pro</span>
                 <div className="flex items-baseline gap-1 sm:block">
-                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$17.99</span>
+                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$9.99</span>
                   <span className="text-[10px] text-neutral-400">/month</span>
                 </div>
               </div>
               <div className="p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 flex sm:flex-col justify-between items-center sm:justify-center">
                 <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block">Lifetime</span>
                 <div className="flex items-baseline gap-1 sm:block">
-                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$49.99</span>
+                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$29.99</span>
                   <span className="text-[10px] text-neutral-400">one-time</span>
                 </div>
               </div>

@@ -45,9 +45,9 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
   const [templateStyle, setTemplateStyle] = useState<PdfTemplateStyle>("executive");
 
   // Candidate profile state (persisted across jobs via localStorage)
-  const [candidateName, setCandidateName] = useState("Alex Morgan");
-  const [candidateEmailState, setCandidateEmailState] = useState(userEmail || "alex.morgan@remoteworkdaily.com");
-  const [candidatePhone, setCandidatePhone] = useState("+1 (555) 382-9102");
+  const [candidateName, setCandidateName] = useState("");
+  const [candidateEmailState, setCandidateEmailState] = useState(userEmail || "");
+  const [candidatePhone, setCandidatePhone] = useState("");
   const [candidateLocation, setCandidateLocation] = useState("Remote / Worldwide");
   const [customResumeText, setCustomResumeText] = useState("");
 

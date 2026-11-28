@@ -268,10 +268,10 @@ export const CANDIDATE_PRICING = {
     monthly: {
       id: "monthly" as CandidatePlanId,
       name: "Monthly Pro",
-      price: 17.99,
+      price: 9.99,
       interval: "month" as const,
       billingType: "subscription" as const,
-      billingTerms: "$17.99 billed monthly • Auto-renews • Cancel anytime",
+      billingTerms: "$9.99 billed monthly • Auto-renews • Cancel anytime",
       badge: "Most Popular",
       isPopular: true,
       description: "Our most popular plan for active candidates through multi-stage interview rounds.",
@@ -287,13 +287,13 @@ export const CANDIDATE_PRICING = {
     lifetime: {
       id: "lifetime" as CandidatePlanId,
       name: "Lifetime Access",
-      price: 49.99,
+      price: 29.99,
       interval: "lifetime" as const,
       billingType: "one-time" as const,
-      billingTerms: "$49.99 one-time payment • Never renews • Perpetual access",
+      billingTerms: "$29.99 one-time payment • Never renews • Perpetual access",
       badge: "Best Value",
       isPopular: false,
-      description: "Pay once and monitor the remote job market continuously throughout your entire career.",
+      description: "Pay once (equals just 3 months of Pro) and unlock lifetime remote career access forever.",
       features: [
         "Perpetual access to all current and future features",
         "Direct ATS Application Links unlocked permanently",
@@ -350,7 +350,7 @@ export const CANDIDATE_PRICING = {
   hunterPass: {
     id: "lifetime" as CandidatePlanId,
     name: "Lifetime Access",
-    price: 49.99,
+    price: 29.99,
     description: "Perpetual direct ATS application links, 2-hour early-bird alerts, and salary negotiation playbook.",
     billingTerms: "One-time payment • Never auto-renews • Valid for your entire career",
     features: [

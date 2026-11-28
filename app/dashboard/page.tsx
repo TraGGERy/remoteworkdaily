@@ -317,12 +317,14 @@ export default function DashboardPage() {
   };
 
   const planNameFormatted =
-    subscriptionPlan === "weekly"
+    subscriptionPlan === "starter"
+      ? "7-Day Starter Pass ($2.99 one-time)"
+      : subscriptionPlan === "weekly"
       ? "Weekly Sprint ($6.99/week)"
       : subscriptionPlan === "lifetime"
-      ? "Lifetime All-Access ($49.99 one-time)"
+      ? "Lifetime All-Access ($29.99 one-time)"
       : subscriptionPlan === "monthly"
-      ? "Monthly Pro ($17.99/month)"
+      ? "Monthly Pro ($9.99/month)"
       : "Active Candidate Pass";
 
   return (

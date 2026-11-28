@@ -97,8 +97,8 @@ export default function ProPage() {
     offers: [
       {
         "@type": "Offer",
-        name: "Weekly Sprint",
-        price: "6.99",
+        name: "7-Day Starter Pass",
+        price: "2.99",
         priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         url: "https://remoteworkdaily.com/pro",
@@ -106,7 +106,7 @@ export default function ProPage() {
       {
         "@type": "Offer",
         name: "Monthly Pro",
-        price: "17.99",
+        price: "9.99",
         priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         url: "https://remoteworkdaily.com/pro",
@@ -114,7 +114,7 @@ export default function ProPage() {
       {
         "@type": "Offer",
         name: "Lifetime Access",
-        price: "49.99",
+        price: "29.99",
         priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         url: "https://remoteworkdaily.com/pro",

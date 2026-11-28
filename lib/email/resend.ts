@@ -41,7 +41,7 @@ export async function sendCandidatePaymentConfirmationEmail(params: {
   const renewalText = isSubscription
     ? plan.interval === "week"
       ? "Auto-renews weekly at $6.99 (cancel anytime in your dashboard)"
-      : "Auto-renews monthly at $17.99 (cancel anytime in your dashboard)"
+      : "Auto-renews monthly at $9.99 (cancel anytime in your dashboard)"
     : "One-time payment (Lifetime access forever, zero recurring fees)";
 
   const subject = params.isRenewal

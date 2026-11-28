@@ -100,7 +100,7 @@ export default function PricingPage() {
           "@type": "AggregateOffer",
           priceCurrency: "USD",
           lowPrice: "2.99",
-          highPrice: "49.99",
+          highPrice: "29.99",
           offerCount: 3,
           offers: [
             {
@@ -116,7 +116,7 @@ export default function PricingPage() {
             {
               "@type": "Offer",
               name: "Monthly Pro",
-              price: "17.99",
+              price: "9.99",
               priceCurrency: "USD",
               availability: "https://schema.org/InStock",
               url: `${SITE_URL}/pricing#candidate-pricing`,
@@ -126,7 +126,7 @@ export default function PricingPage() {
             {
               "@type": "Offer",
               name: "Lifetime Access",
-              price: "49.99",
+              price: "29.99",
               priceCurrency: "USD",
               availability: "https://schema.org/InStock",
               url: `${SITE_URL}/pricing#candidate-pricing`,
@@ -206,7 +206,7 @@ export default function PricingPage() {
                   <tr>
                     <td className="py-4 px-5 font-bold text-neutral-800 dark:text-neutral-200">Entry Price</td>
                     <td className="py-4 px-4 font-black text-neutral-900 dark:text-white bg-rose-50/30 dark:bg-rose-950/10 border-x border-rose-200 dark:border-rose-900/60">
-                      $2.99 one-time (7 days) · $17.99/mo · $49.99 lifetime
+                      $2.99 one-time (7 days) · $9.99/mo · $29.99 lifetime
                     </td>
                     <td className="py-4 px-4 text-neutral-600 dark:text-neutral-400">$39.99 / mo recurring</td>
                     <td className="py-4 px-4 text-neutral-600 dark:text-neutral-400">Free (flooded with ghost jobs)</td>

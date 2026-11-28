@@ -48,12 +48,12 @@ export function ProPricingCards() {
     {
       id: "monthly" as CandidatePlanId,
       name: "Monthly Pro",
-      price: "$17.99",
+      price: "$9.99",
       period: "/ month",
-      billing: "$17.99 billed monthly · Auto-renews · Cancel anytime",
+      billing: "$9.99 billed monthly · Auto-renews · Cancel anytime",
       badge: "Most Popular",
       highlighted: true,
-      cta: "Get Monthly Pro (Save 30%)",
+      cta: "Get Monthly Pro ($9.99/mo)",
       description: "Our most popular plan for active candidates through multi-stage interview rounds.",
       features: [
         "🔥 6-Hour Early Access (Beat 500+ applicants)",
@@ -67,13 +67,13 @@ export function ProPricingCards() {
     {
       id: "lifetime" as CandidatePlanId,
       name: "Lifetime Access",
-      price: "$49.99",
+      price: "$29.99",
       period: "one-time",
-      billing: "$49.99 pay once · Never renews · Perpetual access",
+      billing: "$29.99 pay once · Never renews · Perpetual access",
       badge: "Best Value",
       highlighted: false,
-      cta: "Get Lifetime Access",
-      description: "Pay once and monitor the remote job market throughout your entire career.",
+      cta: "Get Lifetime Access ($29.99)",
+      description: "Pay once (just 3 months of Pro) and monitor the remote job market throughout your entire career.",
       features: [
         "Perpetual access to all current and future features",
         "🔥 Permanent 6-Hour Early Access to all fresh roles",

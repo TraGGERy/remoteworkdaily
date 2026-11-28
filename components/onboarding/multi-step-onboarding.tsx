@@ -165,10 +165,10 @@ export const ONBOARDING_PLANS = [
   {
     id: "monthly" as const,
     name: "Monthly Pro",
-    price: "$17.99",
+    price: "$9.99",
     period: "/month",
-    dailyPrice: "Only ~$0.60 / day",
-    billingDesc: "$17.99 billed monthly • Cancel anytime",
+    dailyPrice: "Only ~$0.33 / day",
+    billingDesc: "$9.99 billed monthly • Cancel anytime",
     badge: "Recommended · Most Popular",
     isPopular: true,
     description: "Our #1 plan for candidates navigating multi-stage interview and offer cycles.",
@@ -183,10 +183,10 @@ export const ONBOARDING_PLANS = [
   {
     id: "lifetime" as const,
     name: "Lifetime Access",
-    price: "$49.99",
+    price: "$29.99",
     period: "once",
     dailyPrice: "Pay once · $0/mo forever",
-    billingDesc: "$49.99 one-time payment • Never renews • Perpetual",
+    billingDesc: "$29.99 one-time payment • Never renews • Perpetual",
     badge: "Best Value",
     isPopular: false,
     description: "Pay once and monitor the remote job market continuously throughout your entire career.",
@@ -1154,8 +1154,8 @@ export function MultiStepOnboarding() {
                       {selectedPlan === "weekly"
                         ? "$6.99/week (~$0.99/day)"
                         : selectedPlan === "monthly"
-                        ? "$17.99/month (~$0.60/day)"
-                        : "$49.99 (One-Time)"}
+                        ? "$9.99/month (~$0.33/day)"
+                        : "$29.99 (One-Time)"}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -1231,8 +1231,8 @@ export function MultiStepOnboarding() {
                           pendingPlan === "weekly"
                             ? "$6.99"
                             : pendingPlan === "monthly"
-                            ? "$17.99"
-                            : "$49.99"
+                            ? "$9.99"
+                            : "$29.99"
                         })`}
                   </span>
                 </button>

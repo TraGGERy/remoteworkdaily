@@ -101,9 +101,9 @@ test("Onboarding: Step 13 has Fall 50% banner, 3 plans, and 8,573 job seekers re
   const content = fs.readFileSync(compPath, "utf-8");
   assert.ok(content.includes("50% off fall"));
   assert.ok(content.includes("Lifetime"));
-  assert.ok(content.includes("$49.99"));
+  assert.ok(content.includes("$29.99"));
   assert.ok(content.includes("Monthly"));
-  assert.ok(content.includes("$17.99"));
+  assert.ok(content.includes("$9.99"));
   assert.ok(content.includes("Weekly"));
   assert.ok(content.includes("$6.99"));
   assert.ok(content.includes("8,573 job seekers are using Career Hound"));

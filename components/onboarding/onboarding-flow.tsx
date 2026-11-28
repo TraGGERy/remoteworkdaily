@@ -1004,7 +1004,7 @@ export function CareerHoundOnboardingFlow() {
                         </div>
                         <div className="text-right">
                           <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                            $49.99
+                            $29.99
                           </span>
                           <span className="text-xs text-slate-400 block font-normal">
                             /forever
@@ -1055,7 +1055,7 @@ export function CareerHoundOnboardingFlow() {
                         </div>
                         <div className="text-right">
                           <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                            $17.99
+                            $9.99
                           </span>
                           <span className="text-xs text-slate-400 block font-normal">
                             /month
@@ -1263,7 +1263,7 @@ export function CareerHoundOnboardingFlow() {
                 <span>
                   {isProcessingCheckout
                     ? "Redirecting..."
-                    : `Continue to Checkout (${state.selectedPricingPlan === "lifetime" ? "$49.99" : state.selectedPricingPlan === "monthly" ? "$17.99" : "$6.99"})`}
+                    : `Continue to Checkout (${state.selectedPricingPlan === "lifetime" ? "$29.99" : state.selectedPricingPlan === "monthly" ? "$9.99" : "$2.99"})`}
                 </span>
               </button>
             </form>
