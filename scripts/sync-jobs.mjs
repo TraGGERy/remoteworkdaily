@@ -996,7 +996,9 @@ async function runScrape() {
   }
 
   // Compact JSON (no indentation) keeps the committed file small enough for git/Vercel bundles
-  fs.writeFileSync(DATA_FILE, JSON.stringify(pruned), "utf8");
+  // Cap persisted jobs.json to the freshest 4,000 verified jobs (~5MB) so Vercel serverless cold starts & CPU stay near $0
+  const cappedPruned = pruned.slice(0, 4000);
+  fs.writeFileSync(DATA_FILE, JSON.stringify(cappedPruned), "utf8");
 
   // Write sync state
   const syncState = {

@@ -13,7 +13,7 @@ interface PageProps {
   params: Promise<{ location: string }>;
 }
 
-export const revalidate = 43200;
+export const revalidate = 86400;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { location } = await params;

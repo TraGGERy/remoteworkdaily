@@ -1,15 +1,15 @@
-name: Automated Hourly Job Ingestion & Telegram Alert Pipeline
+name: Automated Daily Job Ingestion & Telegram Alert Pipeline
 
 on:
   schedule:
-    # Runs every hour so fresh jobs land on the board (and Telegram) before competitors
-    - cron: '7 * * * *'
+    # Runs once daily at 02:00 UTC to keep Vercel build minutes & costs near $0
+    - cron: '0 2 * * *'
   workflow_dispatch:
     inputs:
       target_jobs:
         description: 'Target job count to ingest'
         required: false
-        default: '5000'
+        default: '4000'
 
 # Required so the bot can push the refreshed dataset (without this, every push failed with 403
 # and the committed jobs.json silently stayed stale).

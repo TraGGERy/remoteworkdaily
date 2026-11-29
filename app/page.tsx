@@ -17,8 +17,8 @@ export const metadata: Metadata = {
   },
 };
 
-// Edge ISR caching: revalidate every 12 hours (jobs sync once daily via cron)
-export const revalidate = 43200;
+// Edge ISR caching: revalidate every 24 hours (jobs sync once daily via GitHub Actions)
+export const revalidate = 86400;
 
 export default function Home() {
   // In serverless environments, cron (/api/jobs/sync) handles scheduled scraping.

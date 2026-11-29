@@ -52,7 +52,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const revalidate = 43200;
+export const revalidate = 86400;
 
 export default function ProjectManagerTitlesPage() {
   const allJobs = getAllJobs();

@@ -42,7 +42,7 @@ function formatTagLabel(tag: string): string {
     .join(" ");
 }
 
-export const revalidate = 43200;
+export const revalidate = 86400;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { tag } = await params;
