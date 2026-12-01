@@ -7,7 +7,6 @@ import { filterJobs } from "@/lib/filter-jobs";
 import { SuggestedFilters } from "./suggested-filters";
 import { FilterBar } from "./filter-bar";
 import { JobTable } from "./job-table";
-import { CandidateHunterPass } from "./candidate-hunter-pass";
 import { CandidateOnboardingModal } from "./candidate-onboarding-modal";
 import { useSubscription } from "@/components/auth/subscription-context";
 
@@ -273,12 +272,7 @@ export function JobBoardClient({
         totalResults={displayedTotalResults}
       />
 
-      {/* Candidate Early-Bird Hunter Pass (One-Time Payment Upgrade) */}
-      <div className="pt-2">
-        <CandidateHunterPass />
-      </div>
-
-      {/* Job Table Listings */}
+      {/* Job Table Listings (Directly below filter bar for a clean, CareerHound-simple layout) */}
       <JobTable
         jobs={filteredJobs}
         onTagClick={handleTagClick}
