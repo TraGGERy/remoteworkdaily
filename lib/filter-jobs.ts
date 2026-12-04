@@ -161,11 +161,12 @@ export function filterJobs(jobs: Job[], filters: Partial<FilterState>): Job[] {
     });
   }
 
-  // 4. Minimum Salary
+  // 4. Minimum Salary (normalize k-shorthand e.g. 200 -> 200000)
   if (filters.minSalary && filters.minSalary > 0) {
+    const minSalThreshold = filters.minSalary < 1000 ? filters.minSalary * 1000 : filters.minSalary;
     result = result.filter((job) => {
       const maxSal = job.salaryMax || job.salaryMin || 0;
-      return maxSal >= filters.minSalary!;
+      return maxSal >= minSalThreshold;
     });
   }
 
@@ -289,6 +290,38 @@ export function filterJobs(jobs: Job[], filters: Partial<FilterState>): Job[] {
 
   if (filters.taskType) {
     result = result.filter((job) => job.taskType === filters.taskType);
+  }
+
+  // 6.16 Experience Level Filter (Entry-Level / Junior, Mid-Level, Senior / Lead)
+  if (filters.experienceLevel && filters.experienceLevel !== "all") {
+    const ENTRY_INCLUDE_RE =
+      /\b(junior|jr\.?|entry[- ]?level|intern|internship|graduate|new\s+grad|associate|apprentice|trainee|beginner)\b|\b(?:engineer|developer|designer|analyst|specialist|coordinator|representative|support|assistant|technician)\s+(?:i|1)\b/i;
+    const ENTRY_DESC_RE = /\b(entry[- ]?level|0\s*[-–]\s*2\s+years?|no\s+(?:prior\s+)?experience|junior|new\s+grad(?:uate)?)\b/i;
+    const SENIOR_EXCLUDE_RE =
+      /\b(senior|sr\.?|staff|principal|lead|director|vp|vice\s+president|head\s+of|chief|cto|ceo|cfo|vp\s+of)\b/i;
+    const SENIOR_INCLUDE_RE =
+      /\b(senior|sr\.?|staff|principal|lead|manager|director|vp|vice\s+president|head\s+of|chief|architect)\b/i;
+
+    if (filters.experienceLevel === "entry") {
+      result = result.filter((job) => {
+        const title = job.title || "";
+        const tagsStr = Array.isArray(job.tags) ? job.tags.join(" ") : "";
+        const desc = job.description || "";
+        if (SENIOR_EXCLUDE_RE.test(title)) return false;
+        return ENTRY_INCLUDE_RE.test(title) || ENTRY_INCLUDE_RE.test(tagsStr) || ENTRY_DESC_RE.test(desc);
+      });
+    } else if (filters.experienceLevel === "senior") {
+      result = result.filter((job) => {
+        const title = job.title || "";
+        const tagsStr = Array.isArray(job.tags) ? job.tags.join(" ") : "";
+        return SENIOR_INCLUDE_RE.test(title) || SENIOR_INCLUDE_RE.test(tagsStr);
+      });
+    } else if (filters.experienceLevel === "mid") {
+      result = result.filter((job) => {
+        const title = job.title || "";
+        return !ENTRY_INCLUDE_RE.test(title) && !SENIOR_INCLUDE_RE.test(title);
+      });
+    }
   }
 
   // 7. Sorting

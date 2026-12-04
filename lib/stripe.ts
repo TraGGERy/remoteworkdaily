@@ -1,9 +1,27 @@
+import crypto from "crypto";
 import Stripe from "stripe";
 import { JOB_POSTING_PRICING, CANDIDATE_PRICING, CandidatePlanId } from "./constants";
 
 export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || "sk_test_placeholder", {
   apiVersion: "2025-01-27.acacia" as unknown as Stripe.LatestApiVersion,
 });
+
+/**
+ * Resolves the canonical application base URL across local dev and Vercel environments.
+ */
+export function getAppBaseUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+    process.env.VERCEL_URL ||
+    "http://localhost:3000";
+
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    return trimmed;
+  }
+  return `https://${trimmed}`;
+}
 
 export interface CheckoutParams {
   jobId: string;
@@ -99,6 +117,7 @@ export async function createJobPostingCheckoutSession(params: CheckoutParams) {
     {
       mode: "payment",
       customer_email: params.userEmail,
+      client_reference_id: `ml_${params.mlVisitorId || ''}__${params.mlSessionId || ''}`,
       line_items: lineItems,
       success_url: params.successUrl,
       cancel_url: params.cancelUrl,
@@ -148,7 +167,7 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
   const planId = params.planId || "monthly";
   const plan = CANDIDATE_PRICING.plans[planId] || CANDIDATE_PRICING.plans.monthly;
   const isSubscription = plan.billingType === "subscription";
-  const isCandidatePro = planId === "pro_monthly" || planId === "pro_quarterly" || planId === "weekly" || planId === "monthly" || planId === "lifetime";
+  const isCandidatePro = planId === "starter" || planId === "pro_monthly" || planId === "pro_quarterly" || planId === "weekly" || planId === "monthly" || planId === "lifetime";
   const metadataType = isCandidatePro ? "candidate_pro" : "candidate_subscription";
 
   const lineItem: Stripe.Checkout.SessionCreateParams.LineItem = {
@@ -174,6 +193,7 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
   const sessionCreateParams: Stripe.Checkout.SessionCreateParams = {
     mode: isSubscription ? "subscription" : "payment",
     customer_email: params.email,
+    client_reference_id: `ml_${params.mlVisitorId || ''}__${params.mlSessionId || ''}`,
     line_items: [lineItem],
     success_url: params.successUrl,
     cancel_url: params.cancelUrl,
@@ -189,6 +209,7 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
   };
 
   if (!isSubscription) {
+    sessionCreateParams.customer_creation = "always";
     sessionCreateParams.payment_intent_data = {
       metadata: {
         type: metadataType,
@@ -213,7 +234,7 @@ export async function createCandidateSubscriptionCheckoutSession(params: Candida
   const session = await stripe.checkout.sessions.create(
     sessionCreateParams,
     {
-      idempotencyKey: `checkout-candidate-${planId}-${params.email.toLowerCase().trim()}-${Math.floor(Date.now() / 60000)}`,
+      idempotencyKey: `checkout-candidate-${planId}-${crypto.randomUUID()}`,
     }
   );
 

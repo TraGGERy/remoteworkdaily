@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
-import { auth, clerkClient } from "@clerk/nextjs/server";
+import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
 import {
   saveUserProfile,
   getUserProfile,
   getLiveMatchingJobsCount,
 } from "@/lib/user-profiles-repository";
+import { getActiveCandidatePass } from "@/lib/candidate-passes-repository";
 import { notifyUserOnboarding } from "@/lib/telegram";
 
 export const dynamic = "force-dynamic";
@@ -50,16 +51,28 @@ export async function POST(req: Request) {
     const body = await req.json();
     const isCompleted = body.onboardingCompleted !== undefined ? Boolean(body.onboardingCompleted) : true;
     let authUserId: string | null = null;
-    let userEmail: string | undefined = body.email;
+    let verifiedClerkEmail: string | undefined;
 
     try {
       const authResult = await auth();
       authUserId = authResult.userId;
+      if (authUserId) {
+        const user = await currentUser();
+        verifiedClerkEmail =
+          user?.primaryEmailAddress?.emailAddress ||
+          user?.emailAddresses?.[0]?.emailAddress ||
+          undefined;
+      }
     } catch {
       // Continue if running without Clerk context
     }
 
+    const userEmail: string | undefined = verifiedClerkEmail || body.email;
     const userId: string = authUserId || body.clerk_user_id || `usr_guest_${Date.now()}`;
+
+    // Never trust client-supplied body.isPro; verify server-side active candidate pass only
+    const activePass = userEmail ? await getActiveCandidatePass(userEmail) : null;
+    const serverIsPro = Boolean(activePass && activePass.status === "active");
 
     const workType = body.workType || "100% Remote Anywhere";
     let workArrangement = body.workArrangement || "remote_global";
@@ -86,7 +99,8 @@ export async function POST(req: Request) {
       resume_text: body.resumeText || "",
       frustrations: body.frustrations || [],
       platforms_tried: body.platformsTried || [],
-      is_pro: Boolean(body.isPro),
+      is_pro: serverIsPro,
+      ...(serverIsPro && activePass?.plan ? { pro_plan: activePass.plan } : {}),
       onboarding_completed: isCompleted,
     });
 
@@ -98,7 +112,7 @@ export async function POST(req: Request) {
           publicMetadata: {
             onboardingComplete: true,
             workArrangement,
-            isPro: Boolean(body.isPro),
+            isPro: serverIsPro,
           },
         });
       } catch (clerkErr) {
@@ -117,7 +131,7 @@ export async function POST(req: Request) {
       frustrations: body.frustrations,
       platformsTried: body.platformsTried,
       hasResume: body.resumeText ? "Yes (Uploaded)" : "No",
-      selectedPlan: body.planId ? `${body.planId}` : body.isPro ? "monthly ($17/mo)" : "free",
+      selectedPlan: body.planId ? `${body.planId}` : serverIsPro ? (activePass?.plan || "pro") : "free",
     }).catch((err) => console.warn("[Telegram Lead Alert Notice]:", err));
 
     const matchCount = await getLiveMatchingJobsCount({

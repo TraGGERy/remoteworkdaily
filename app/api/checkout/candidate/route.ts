@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { createCandidateSubscriptionCheckoutSession } from "@/lib/stripe";
+import { createCandidateSubscriptionCheckoutSession, getAppBaseUrl } from "@/lib/stripe";
 import { CANDIDATE_PRICING, CandidatePlanId } from "@/lib/constants";
 import { saveCandidatePass } from "@/lib/candidate-passes-repository";
 import { notifyPaymentReceived } from "@/lib/telegram";
@@ -10,7 +10,7 @@ import { saveSubscriber } from "@/lib/subscribers-repository";
 
 const CandidateCheckoutSchema = z.object({
   email: z.string().email("A valid email is required for early alerts"),
-  planId: z.enum(["weekly", "monthly", "lifetime", "pro_monthly", "pro_quarterly"]).optional().default("pro_monthly"),
+  planId: z.enum(["starter", "weekly", "monthly", "lifetime", "pro_monthly", "pro_quarterly"]).optional().default("starter"),
   ml_visitor_id: z.string().optional(),
   ml_session_id: z.string().optional(),
 });
@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const cleanEmail = email.toLowerCase().trim();
   const stripeKey = process.env.STRIPE_SECRET_KEY;
   const isLiveStripe = Boolean(stripeKey && !stripeKey.includes("placeholder"));
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+  const appUrl = getAppBaseUrl();
 
   try {
     const jar = await cookies();

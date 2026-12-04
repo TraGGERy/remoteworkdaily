@@ -17,6 +17,9 @@ import { Flame } from "lucide-react";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com";
 
+// Cache individual job pages at the Edge for 24 hours to eliminate serverless invocations & origin transfer
+export const revalidate = 86400;
+
 interface PageProps {
   params: Promise<{ id: string; slug: string }>;
 }

@@ -84,14 +84,14 @@ export function AiSeoKnowledgeSection() {
 
           <article className="p-5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
             <h4 className="font-bold text-neutral-900 dark:text-white text-base">
-              How do employers post a job on Remote Work Daily?
+              How does Remote Work Daily pricing work for job seekers?
             </h4>
             <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-              Employers can post a verified remote listing in under 2 minutes through our{" "}
-              <Link href="/hire-remotely" className="text-[#FF4742] underline hover:text-[#e03a35]">
-                self-serve hiring portal
+              Every job seeker gets <strong>3 free direct company-portal applies per day</strong>—no credit card required. For unlimited applies, 6-hour early access, and AI CV tailoring, try our{" "}
+              <Link href="/pro" className="text-[#FF4742] underline hover:text-[#e03a35]">
+                $2.99 7-Day Starter Pass (one-time, zero auto-renewal)
               </Link>
-              . Standard 30-day listings are $249, supporting instant global credit cards via Stripe or ACH bank payments via Plaid.
+              , Monthly Pro ($9.99/mo), or Lifetime Access ($29.99 once).
             </p>
           </article>
 

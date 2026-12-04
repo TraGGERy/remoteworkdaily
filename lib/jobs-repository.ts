@@ -633,21 +633,44 @@ export function insertJobsBatch(newJobs: Job[]): { added: number; updated: numbe
 }
 
 export function incrementViews(id: string) {
-  const jobs = getAllJobs();
+  const jobs = ensureDataFile();
   const job = jobs.find((j) => j.id === id);
   if (job) {
-    job.viewsCount += 1;
-    saveJobs(jobs);
-    syncJobToSupabase(job).catch(() => {});
+    job.viewsCount = (job.viewsCount || 0) + 1;
+    // Update in-memory cache + Supabase ONLY — never call saveJobs(jobs) on every view
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        Promise.resolve(
+          supabase
+            .from("jobs")
+            .update({ views_count: job.viewsCount, updated_at: new Date().toISOString() })
+            .eq("id", id)
+        ).catch(() => {});
+      }
+    }
   }
 }
 
 export function incrementApplies(id: string) {
-  const jobs = getAllJobs();
+  const jobs = ensureDataFile();
   const job = jobs.find((j) => j.id === id);
   if (job) {
-    job.appliesCount += 1;
-    saveJobs(jobs);
-    syncJobToSupabase(job).catch(() => {});
+    job.appliesCount = (job.appliesCount || 0) + 1;
+    // Update in-memory cache + Supabase ONLY — never call saveJobs(jobs) on every apply click
+    if (isSupabaseConfigured()) {
+      const supabase = getSupabaseClient();
+      if (supabase) {
+        Promise.resolve(
+          supabase
+            .from("jobs")
+            .update({ applies_count: job.appliesCount, updated_at: new Date().toISOString() })
+            .eq("id", id)
+        ).catch(() => {});
+      }
+    }
   }
 }
+
+export const incrementJobViews = incrementViews;
+export const incrementJobApplies = incrementApplies;

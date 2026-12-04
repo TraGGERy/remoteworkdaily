@@ -14,6 +14,26 @@ export async function GET(request?: Request) {
 
   const shouldSync = searchParams.get("sync") === "true";
   const shouldRefresh = shouldSync || searchParams.get("refresh") === "true" || searchParams.has("_t");
+
+  // Lock down sync=true behind CRON_SECRET to stop unauthenticated 60s scrape DoS
+  let isAuthorizedSync = false;
+  if (shouldSync) {
+    const cronSecret = process.env.CRON_SECRET?.trim();
+    const authHeader = request?.headers.get("authorization") || "";
+    const providedSecret =
+      authHeader.replace(/^Bearer\s+/i, "").trim() ||
+      request?.headers.get("x-cron-secret")?.trim() ||
+      searchParams.get("secret")?.trim() ||
+      "";
+    isAuthorizedSync = Boolean(cronSecret && providedSecret && providedSecret === cronSecret);
+    if (!isAuthorizedSync) {
+      return NextResponse.json(
+        { error: "Unauthorized: valid CRON_SECRET required for sync=true" },
+        { status: 401 }
+      );
+    }
+  }
+
   const query = searchParams.get("search") || searchParams.get("query") || "";
   const company = searchParams.get("company") || "";
   const location = searchParams.get("location") || "";
@@ -23,6 +43,11 @@ export async function GET(request?: Request) {
   const tags = searchParams.get("tags") ? searchParams.get("tags")!.split(",") : [];
   const sortBy = (searchParams.get("sort") as FilterState["sortBy"]) || "default";
   const freshness = (searchParams.get("freshness") as FilterState["freshness"]) || "all";
+  const experienceParam = searchParams.get("experience");
+  const experienceLevel: FilterState["experienceLevel"] =
+    experienceParam === "entry" || experienceParam === "mid" || experienceParam === "senior"
+      ? experienceParam
+      : "all";
   const directAtsOnly = searchParams.get("directAtsOnly") === "true" || searchParams.get("direct") === "true";
   const transparentPayOnly = searchParams.get("transparent") === "true";
   const worldwideOnly = searchParams.get("worldwide") === "true";
@@ -36,8 +61,8 @@ export async function GET(request?: Request) {
   const tasksOnly = searchParams.get("tasksOnly") === "true" || category === "tasks";
   const taskType = searchParams.get("taskType") || undefined;
 
-  // 1. Explicit on-demand sync from "Check for New Jobs" button
-  if (shouldSync && !isBackgroundSyncing) {
+  // 1. Explicit authorized on-demand sync (requires valid CRON_SECRET)
+  if (shouldSync && isAuthorizedSync && !isBackgroundSyncing) {
     isBackgroundSyncing = true;
     try {
       await runDailyJobIngestionPipeline({ force: true, targetCount: 1500 });
@@ -59,7 +84,7 @@ export async function GET(request?: Request) {
     }
   }
 
-  const allJobs = getAllJobs(shouldRefresh || shouldSync);
+  const allJobs = getAllJobs(shouldRefresh || isAuthorizedSync);
   const filtered = filterJobs(allJobs, {
     query,
     company,
@@ -71,6 +96,7 @@ export async function GET(request?: Request) {
     tags,
     sortBy,
     freshness,
+    experienceLevel,
     directAtsOnly,
     transparentPayOnly,
     worldwideOnly,
@@ -92,7 +118,7 @@ export async function GET(request?: Request) {
         headers: {
           "Cache-Control": shouldSync || shouldRefresh
             ? "no-cache, no-store, must-revalidate"
-            : "public, s-maxage=60, stale-while-revalidate=300",
+            : "public, s-maxage=21600, stale-while-revalidate=86400",
         },
       }
     );
@@ -120,7 +146,7 @@ export async function GET(request?: Request) {
       headers: {
         "Cache-Control": shouldSync || shouldRefresh
           ? "no-cache, no-store, must-revalidate"
-          : "public, s-maxage=60, stale-while-revalidate=300",
+          : "public, s-maxage=21600, stale-while-revalidate=86400",
       },
     }
   );

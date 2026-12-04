@@ -85,13 +85,13 @@ export function Header() {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {/* Post a Job CTA - Hidden on mobile, prominent in drawer */}
+          {/* Primary Candidate CTA */}
           <Link
-            href="/hire-remotely"
-            data-ml-goal="post_job_click"
+            href="/pro"
+            data-ml-goal="pricing_cta"
             className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-sm hover:shadow transition-all active:scale-95"
           >
-            <span>Post a job</span>
+            <span>7-Day Pass ($2.99)</span>
             <span>→</span>
           </Link>
 
@@ -162,7 +162,7 @@ export function Header() {
               onClick={() => setMobileMenuOpen(false)}
               className="p-3 min-h-[44px] flex items-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 font-bold text-amber-700 dark:text-amber-300 col-span-2 border border-amber-200 dark:border-amber-800/60"
             >
-              <span>⚡ Pro Early Access Pass ($6.99/wk)</span>
+              <span>⚡ 7-Day Starter Pass ($2.99 One-Time)</span>
             </Link>
             <Link
               href="/tools/cv-tailor"
@@ -174,12 +174,12 @@ export function Header() {
           </div>
           <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex justify-center">
             <Link
-              href="/hire-remotely"
-              data-ml-goal="post_job_click"
+              href="/pro"
+              data-ml-goal="pricing_cta"
               onClick={() => setMobileMenuOpen(false)}
               className="w-full min-h-[44px] py-3 flex items-center justify-center text-center text-sm font-bold rounded-xl bg-[#FF4742] text-white shadow-sm"
             >
-              Post a remote job for $249
+              Unlock 7-Day Early Access — $2.99 One-Time
             </Link>
           </div>
         </div>

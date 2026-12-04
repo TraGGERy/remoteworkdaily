@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Job } from "@/lib/types";
 import {
   formatSalary,
@@ -10,6 +10,7 @@ import {
   timeAgo,
   isEarlyAccessJob,
 } from "@/lib/utils";
+import { isJobSaved, toggleSaveJob, TRACKER_UPDATED_EVENT } from "@/lib/candidate-tracker";
 import { BENEFITS_LIST } from "@/lib/constants";
 import {
   Bookmark,
@@ -59,6 +60,30 @@ export function JobDetailDrawer({
   const competition = getCompetitionSignal(job.appliesCount, job.postedAt);
   const isEarlyAccess = isEarlyAccessJob(job.postedAt);
   const isLockedEarlyAccess = isEarlyAccess && !hasActiveSubscription;
+
+  useEffect(() => {
+    const syncBookmark = () => setBookmarked(isJobSaved(job.id));
+    syncBookmark();
+    window.addEventListener(TRACKER_UPDATED_EVENT, syncBookmark);
+    window.addEventListener("storage", syncBookmark);
+    return () => {
+      window.removeEventListener(TRACKER_UPDATED_EVENT, syncBookmark);
+      window.removeEventListener("storage", syncBookmark);
+    };
+  }, [job.id]);
+
+  const handleToggleBookmark = () => {
+    const res = toggleSaveJob({
+      jobId: job.id,
+      slug: job.slug,
+      title: job.title,
+      company: job.company,
+      location: job.location,
+      salaryText,
+      applyUrl: job.applyUrl,
+    });
+    setBookmarked(res.saved);
+  };
 
   const handleCopyLink = () => {
     const url = `${window.location.origin}/jobs/${job.id}/${job.slug}`;
@@ -166,15 +191,17 @@ export function JobDetailDrawer({
             <span className="hidden sm:inline">{copied ? "Copied" : "Share"}</span>
           </button>
           <button
-            onClick={() => setBookmarked(!bookmarked)}
-            aria-label="Save job"
-            className={`p-2 rounded-lg border transition-colors ${
+            onClick={handleToggleBookmark}
+            aria-label={bookmarked ? "Remove saved job" : "Save job"}
+            title={bookmarked ? "Saved to Dashboard (click to unsave)" : "Save job to Dashboard"}
+            className={`p-2 rounded-lg border text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
               bookmarked
-                ? "border-red-300 bg-red-50 text-[#FF4742]"
+                ? "border-red-300 bg-red-50 dark:bg-red-950/40 dark:border-red-800 text-[#FF4742]"
                 : "border-neutral-200 dark:border-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-600 dark:text-neutral-300"
             }`}
           >
             <Bookmark className={`w-4 h-4 ${bookmarked ? "fill-current" : ""}`} />
+            <span className="hidden sm:inline">{bookmarked ? "Saved" : "Save"}</span>
           </button>
           <button
             onClick={onClose}
@@ -235,6 +262,38 @@ export function JobDetailDrawer({
           <div className="text-xs font-bold text-sky-600 dark:text-sky-400 mt-0.5 flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
             <span className="truncate">Direct Career Portal (0 Fees)</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3-Step First-Job Winning Playbook */}
+      <div className="my-4 p-4 rounded-2xl border border-emerald-200/80 dark:border-emerald-900/60 bg-gradient-to-r from-emerald-50/70 via-white to-sky-50/50 dark:from-emerald-950/20 dark:via-neutral-900 dark:to-sky-950/20">
+        <div className="flex items-center justify-between gap-2 mb-2.5">
+          <span className="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+            🎯 How to Land This Role (3-Step Playbook)
+          </span>
+          <span className="text-[10px] font-bold text-neutral-500 dark:text-neutral-400">
+            Beats 95% of generic applicants
+          </span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
+            <span className="font-black text-emerald-600 dark:text-emerald-400 block">1. Tailor CV (60s)</span>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+              Click AI Tailor below to match {isLockedEarlyAccess ? "this role" : job.company}&apos;s exact ATS keywords &amp; download PDF.
+            </p>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
+            <span className="font-black text-[#FF4742] block">2. Apply Direct</span>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+              Submit straight to {isLockedEarlyAccess ? "the company" : job.company}&apos;s official portal (3 free daily applies included).
+            </p>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
+            <span className="font-black text-sky-600 dark:text-sky-400 block">3. DM Hiring Lead</span>
+            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
+              Copy the ready-made Sniper DM below &amp; message the hiring manager right after applying.
+            </p>
           </div>
         </div>
       </div>
@@ -399,8 +458,11 @@ export function JobDetailDrawer({
       <div className="py-4">
         <GatedApplyAction
           jobId={job.id}
+          jobSlug={job.slug}
           jobTitle={job.title}
           company={job.company}
+          location={job.location}
+          salaryText={salaryText}
           applyUrl={job.applyUrl}
           variant="inline"
           isEarlyAccess={isEarlyAccess}
@@ -425,14 +487,17 @@ export function JobDetailDrawer({
         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <GatedApplyAction
             jobId={job.id}
+            jobSlug={job.slug}
             jobTitle={job.title}
             company={job.company}
+            location={job.location}
+            salaryText={salaryText}
             applyUrl={job.applyUrl}
             variant="floating"
             isEarlyAccess={isEarlyAccess}
-          isTask={isTask}
-          payoutType={job.payoutType}
-          payoutReward={job.payoutReward}
+            isTask={isTask}
+            payoutType={job.payoutType}
+            payoutReward={job.payoutReward}
             onApplySuccess={onApply}
           />
 

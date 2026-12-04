@@ -47,6 +47,7 @@ export function FilterBar({
   let activeFilterCount = 0;
   if (filters.query) activeFilterCount++;
   if (filters.freshness && filters.freshness !== "all") activeFilterCount++;
+  if (filters.experienceLevel && filters.experienceLevel !== "all") activeFilterCount++;
   if (filters.workplaceType && filters.workplaceType !== "all") activeFilterCount++;
   if (filters.category && filters.category !== "all" && filters.category !== "") activeFilterCount++;
   if (filters.location) activeFilterCount++;
@@ -78,6 +79,18 @@ export function FilterBar({
       key: "freshness",
       label: labels[filters.freshness] || `⏱️ ${filters.freshness}`,
       onRemove: () => onUpdateFilters({ freshness: "all" }),
+    });
+  }
+  if (filters.experienceLevel && filters.experienceLevel !== "all") {
+    const expLabels: Record<string, string> = {
+      entry: "🌱 Entry-Level / Junior",
+      mid: "📈 Mid-Level",
+      senior: "🚀 Senior / Lead",
+    };
+    activeChips.push({
+      key: "experienceLevel",
+      label: expLabels[filters.experienceLevel] || filters.experienceLevel,
+      onRemove: () => onUpdateFilters({ experienceLevel: "all" }),
     });
   }
   if (filters.workplaceType && filters.workplaceType !== "all") {
@@ -236,6 +249,25 @@ export function FilterBar({
             )}
           </form>
 
+          {/* 1-Click Beginner / Entry-Level Quick Filter Pill */}
+          <button
+            type="button"
+            onClick={() =>
+              onUpdateFilters({
+                experienceLevel: filters.experienceLevel === "entry" ? "all" : "entry",
+              })
+            }
+            className={`h-10 hidden sm:inline-flex items-center gap-1.5 px-3.5 rounded-xl text-xs font-bold border transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+              filters.experienceLevel === "entry"
+                ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-500 shadow-xs ring-1 ring-emerald-500/30"
+                : "bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800 hover:border-emerald-400 dark:hover:border-emerald-700 hover:bg-emerald-50/40 dark:hover:bg-emerald-950/20"
+            }`}
+            title="Show beginner-friendly, junior, intern, graduate, and associate roles (excludes Senior/Staff/Lead/VP)"
+            aria-pressed={filters.experienceLevel === "entry"}
+          >
+            <span>🌱 Entry-Level / First Remote Job</span>
+          </button>
+
           {/* All Filters Trigger Button */}
           <button
             type="button"
@@ -269,6 +301,26 @@ export function FilterBar({
               <span>Reset ({activeFilterCount})</span>
             </button>
           )}
+        </div>
+
+        {/* Mobile 1-Click Entry-Level Pill */}
+        <div className="flex sm:hidden items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <button
+            type="button"
+            onClick={() =>
+              onUpdateFilters({
+                experienceLevel: filters.experienceLevel === "entry" ? "all" : "entry",
+              })
+            }
+            className={`h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-xs font-bold border transition-all shrink-0 whitespace-nowrap cursor-pointer ${
+              filters.experienceLevel === "entry"
+                ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-500"
+                : "bg-neutral-50 dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-800"
+            }`}
+            aria-pressed={filters.experienceLevel === "entry"}
+          >
+            <span>🌱 Entry-Level / First Remote Job</span>
+          </button>
         </div>
 
         {/* Active Filter Chips with 1-Click Remove */}

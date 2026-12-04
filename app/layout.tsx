@@ -6,7 +6,7 @@ import "./globals.css";
 import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 import { SiteChrome } from "@/components/navigation/site-chrome";
-import { generateWebsiteSchema, generateFAQSchema } from "@/lib/seo";
+import { generateWebsiteSchema } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -93,7 +93,6 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const websiteSchema = generateWebsiteSchema();
-  const faqSchema = generateFAQSchema();
 
   return (
     <html lang="en" suppressHydrationWarning>
@@ -124,10 +123,6 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
         />
       </head>
       <body

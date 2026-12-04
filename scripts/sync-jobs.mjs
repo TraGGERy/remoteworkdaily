@@ -76,46 +76,41 @@ function cleanHtmlDescription(raw) {
 const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 const JUNK_EMAIL_DOMAINS = [
   "example.com", "test.com", "domain.com", "sentry.io", "w3.org", "schema.org", "github.com",
+  "remoteworkdaily.com", "jobicy.com", "weworkremotely.com", "remoteok.com",
+  "greenhouse.io", "lever.co", "ashbyhq.com", "remotive.com", "himalayas.app",
 ];
+const BOGUS_EMAIL_DOMAIN_RE =
+  /^(?:[a-z0-9-]+\.)*(?:remoteworkdaily\.com|arbeitnow\.[a-z.]+|jobicy\.com|weworkremotely\.com|remoteok\.com|greenhouse\.io|lever\.co|ashbyhq\.com|remotive\.com|himalayas\.app)$/i;
 const SENIOR_SPECIALIZED_ROLES = /\b(senior|lead|staff|principal|director|head of|vp|vice president|chief|architect|manager|engineer|developer|designer|product|data scientist|quantitative|analyst|finance|cfo|cto|controller|consultant|specialist|strategist)\b/i;
 const DAYS_IN_OFFICE_REGEX = /\b(\d(?:\s*-\s*\d)?\s*days?(?:\s*(?:a|\/|per)\s*week)?(?:\s*in(?:\s*the)?\s*office|\s*on-site)?)\b/i;
+
+function isBogusEmailDomain(domain = "") {
+  const d = String(domain || "").toLowerCase().trim();
+  if (!d || !d.includes(".")) return true;
+  if (JUNK_EMAIL_DOMAINS.includes(d)) return true;
+  return BOGUS_EMAIL_DOMAIN_RE.test(d);
+}
 
 function generateExternalId(company, title, location = "") {
   const norm = `${(company || "").toLowerCase().trim()}:${(title || "").toLowerCase().trim()}:${(location || "").toLowerCase().trim()}`;
   return crypto.createHash("sha256").update(norm).digest("hex").slice(0, 32);
 }
 
-function extractEmployerEmail(text = "", companyWebsite = "", companyName = "") {
+function extractEmployerEmail(text = "") {
   if (text) {
     const matches = text.match(EMAIL_REGEX);
     if (matches && matches.length > 0) {
       for (const m of matches) {
         const lower = m.toLowerCase().trim();
         const domain = lower.split("@")[1];
-        if (domain && !JUNK_EMAIL_DOMAINS.includes(domain) && !lower.endsWith(".png") && !lower.endsWith(".jpg")) {
+        if (domain && !isBogusEmailDomain(domain) && !lower.endsWith(".png") && !lower.endsWith(".jpg")) {
           return lower;
         }
       }
     }
   }
 
-  if (companyWebsite) {
-    try {
-      const url = new URL(companyWebsite.startsWith("http") ? companyWebsite : `https://${companyWebsite}`);
-      const host = url.hostname.replace(/^www\./, "");
-      if (host && host.includes(".") && !JUNK_EMAIL_DOMAINS.includes(host)) {
-        return `careers@${host}`;
-      }
-    } catch {}
-  }
-
-  if (companyName) {
-    const cleanCompany = companyName.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (cleanCompany.length >= 3) {
-      return `careers@${cleanCompany}.com`;
-    }
-  }
-
+  // Never fabricate guessed careers@company.com or aggregator/remoteworkdaily.com emails
   return undefined;
 }
 
@@ -348,7 +343,12 @@ function normalizeRawJob(raw) {
     postedAt = new Date().toISOString();
   }
   const description = (cleanHtmlDescription(raw.description) || `Join ${company} as ${title}. We offer competitive compensation with transparent salaries, generous benefits, and strong career progression.`).slice(0, 900);
-  const companyWebsite = raw.url || "https://remoteworkdaily.com";
+  const companyWebsite = raw.url && !/remoteworkdaily\.com/i.test(raw.url) ? raw.url : undefined;
+
+  // Reject synthetic batch-generated rows and dead company fabrications
+  if (/\[Direct ATS #\d+\]/i.test(title) || /invisionapp\.com/i.test(applyUrl) || /^med-aid-\d+/i.test(id)) {
+    return null;
+  }
 
   const classification = classifyJobArrangement({
     title,
@@ -368,6 +368,9 @@ function normalizeRawJob(raw) {
   if (isJobExpired(postedAt)) {
     return null;
   }
+
+  const rawEmail = typeof raw.employer_email === "string" ? raw.employer_email.toLowerCase().trim() : undefined;
+  const validRawEmail = rawEmail && rawEmail.includes("@") && !isBogusEmailDomain(rawEmail.split("@")[1]) ? rawEmail : undefined;
 
   const companyLogo = raw.company_logo || raw.company_logo_url || "https://images.unsplash.com/photo-1572044162444-ad60f128bdea?w=128&h=128&fit=crop&q=80";
 
@@ -390,7 +393,7 @@ function normalizeRawJob(raw) {
     hybridCity: classification.hybridCity,
     hybridCountry: classification.hybridCountry,
     daysInOffice: classification.daysInOffice,
-    employerEmail: classification.employerEmail || raw.employer_email,
+    employerEmail: classification.employerEmail || validRawEmail || null,
     externalId: classification.externalId,
     category,
     tags: tags.slice(0, 6),
@@ -831,23 +834,8 @@ async function runScrape() {
     }
   })();
 
-  // 10. Humanitarian Medical Aid, Telehealth & Global Health Pool
-  const medicalAidPromise = (async () => {
-    try {
-      const poolPath = path.join(process.cwd(), "data", "medical-aid-pool.json");
-      if (fs.existsSync(poolPath)) {
-        const raw = fs.readFileSync(poolPath, "utf8");
-        return JSON.parse(raw);
-      }
-      return [];
-    } catch (e) {
-      console.warn("Failed to load medical-aid-pool.json:", e);
-      return [];
-    }
-  })();
-
-  // Run all in parallel
-  const [arbeitnowList, wwrList, jobicyList, remoteokList, remotiveList, reliefWebList, atsList, himalayasList, tasksList, medicalList] = await Promise.all([
+  // Run all real live feeds in parallel (medical-aid-pool.json synthetic fakes permanently disabled)
+  const [arbeitnowList, wwrList, jobicyList, remoteokList, remotiveList, reliefWebList, atsList, himalayasList, tasksList] = await Promise.all([
     arbeitnowPromise,
     wwrPromise,
     jobicyPromise,
@@ -857,7 +845,6 @@ async function runScrape() {
     atsPromise,
     himalayasPromise,
     tasksPromise,
-    medicalAidPromise,
   ]);
 
   sources.arbeitnow = arbeitnowList.length;
@@ -889,10 +876,7 @@ async function runScrape() {
     for (const it of tasksList) rawJobs.push(it);
   }
 
-  sources.medical = medicalList ? medicalList.length : 0;
-  if (medicalList) {
-    for (const it of medicalList) rawJobs.push(it);
-  }
+  sources.medical = 0;
 
   console.log(`[2/4] Harvested ${rawJobs.length} raw listings across feeds:`);
   console.log(`      • Arbeitnow: ${sources.arbeitnow}`);
@@ -904,7 +888,6 @@ async function runScrape() {
   console.log(`      • Himalayas: ${sources.himalayas}`);
   console.log(`      • Direct ATS (Greenhouse/Lever/Ashby): ${sources.ats}`);
   console.log(`      • Verified Mini Jobs & Tasks: ${sources.tasks}`);
-  console.log(`      • Medical Aid, Telehealth & Global Health: ${sources.medical}`);
 
   console.log(`[3/4] Normalizing data and deduplicating via SHA-256 canonicalHash...`);
   const seenHashes = new Set();
@@ -986,6 +969,10 @@ async function runScrape() {
     if (it.featured === false) delete it.featured;
     if (it.isFeatured === false) delete it.isFeatured;
     if (it.sticky === false) delete it.sticky;
+    if (it.employerEmail && typeof it.employerEmail === "string") {
+      const dom = it.employerEmail.split("@")[1];
+      if (!dom || isBogusEmailDomain(dom)) it.employerEmail = null;
+    }
     if (!it.employerEmail) delete it.employerEmail;
     if (!it.externalId) delete it.externalId;
     if (!it.atsProvider) delete it.atsProvider;
@@ -1009,7 +996,9 @@ async function runScrape() {
   }
 
   // Compact JSON (no indentation) keeps the committed file small enough for git/Vercel bundles
-  fs.writeFileSync(DATA_FILE, JSON.stringify(pruned), "utf8");
+  // Cap persisted jobs.json to the freshest 4,000 verified jobs (~5MB) so Vercel serverless cold starts & CPU stay near $0
+  const cappedPruned = pruned.slice(0, 4000);
+  fs.writeFileSync(DATA_FILE, JSON.stringify(cappedPruned), "utf8");
 
   // Write sync state
   const syncState = {

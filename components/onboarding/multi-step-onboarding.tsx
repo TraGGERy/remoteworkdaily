@@ -14,6 +14,7 @@ import {
   Zap,
   Lock,
   Clock,
+  X,
 } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
 
@@ -164,10 +165,10 @@ export const ONBOARDING_PLANS = [
   {
     id: "monthly" as const,
     name: "Monthly Pro",
-    price: "$17.99",
+    price: "$9.99",
     period: "/month",
-    dailyPrice: "Only ~$0.60 / day",
-    billingDesc: "$17.99 billed monthly • Cancel anytime",
+    dailyPrice: "Only ~$0.33 / day",
+    billingDesc: "$9.99 billed monthly • Cancel anytime",
     badge: "Recommended · Most Popular",
     isPopular: true,
     description: "Our #1 plan for candidates navigating multi-stage interview and offer cycles.",
@@ -182,10 +183,10 @@ export const ONBOARDING_PLANS = [
   {
     id: "lifetime" as const,
     name: "Lifetime Access",
-    price: "$49.99",
+    price: "$29.99",
     period: "once",
     dailyPrice: "Pay once · $0/mo forever",
-    billingDesc: "$49.99 one-time payment • Never renews • Perpetual",
+    billingDesc: "$29.99 one-time payment • Never renews • Perpetual",
     badge: "Best Value",
     isPopular: false,
     description: "Pay once and monitor the remote job market continuously throughout your entire career.",
@@ -212,6 +213,9 @@ export function MultiStepOnboarding() {
   const [isUpgrading, setIsUpgrading] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<"weekly" | "monthly" | "lifetime">("monthly");
   const [isRestored, setIsRestored] = useState(false);
+  const [showEmailDialog, setShowEmailDialog] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
+  const [pendingPlan, setPendingPlan] = useState<"weekly" | "monthly" | "lifetime">("monthly");
 
   // 1. Restore saved progress from localStorage on mount
   useEffect(() => {
@@ -401,8 +405,39 @@ export function MultiStepOnboarding() {
     }
   };
 
+  // Helper to resolve currently known email without blocking UI
+  const getResolvedEmail = (): string | null => {
+    if (userEmail && userEmail.includes("@")) return userEmail;
+    if (typeof window !== "undefined") {
+      const stored =
+        localStorage.getItem("remotework_user_email") ||
+        localStorage.getItem("remotework_candidate_email");
+      if (stored && stored.includes("@")) return stored;
+    }
+    return null;
+  };
+
   // Complete onboarding and trigger Stripe checkout
-  const handleComplete = async (plan: "weekly" | "monthly" | "lifetime" = selectedPlan) => {
+  const handleComplete = async (
+    plan: "weekly" | "monthly" | "lifetime" = selectedPlan,
+    overrideEmail?: string
+  ) => {
+    const targetEmail = overrideEmail || getResolvedEmail();
+
+    if (!targetEmail) {
+      setPendingPlan(plan);
+      setShowEmailDialog(true);
+      return;
+    }
+
+    const cleanEmail = targetEmail.trim().toLowerCase();
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("remotework_user_email", cleanEmail);
+        localStorage.setItem("remotework_candidate_email", cleanEmail);
+      } catch {}
+    }
+
     setIsSaving(true);
     setIsUpgrading(true);
     try {
@@ -411,7 +446,7 @@ export function MultiStepOnboarding() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email: userEmail,
+          email: cleanEmail,
           workArrangement: form.workArrangement,
           workType: form.workType,
           targetRoles: form.targetRoles,
@@ -434,19 +469,11 @@ export function MultiStepOnboarding() {
       clearStorageProgress();
 
       // 2. Trigger Stripe checkout session
-      const storedEmail = typeof window !== "undefined"
-        ? localStorage.getItem("remotework_user_email") || localStorage.getItem("remotework_candidate_email")
-        : null;
-      const promptEmail = (!userEmail && !storedEmail && typeof window !== "undefined")
-        ? window.prompt("Enter your email address for Pro Access & Receipts:")
-        : null;
-      const email = userEmail || storedEmail || promptEmail || "candidate@example.com";
-
       const checkoutRes = await fetch("/api/checkout/candidate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          email,
+          email: cleanEmail,
           planId: plan,
           ml_visitor_id: typeof window !== "undefined" ? window.minilytics?.attribution?.()?.ml_visitor_id : undefined,
           ml_session_id: typeof window !== "undefined" ? window.minilytics?.attribution?.()?.ml_session_id : undefined,
@@ -1086,6 +1113,8 @@ export function MultiStepOnboarding() {
                       <button
                         type="button"
                         disabled={isSaving || isUpgrading}
+                        data-ml-goal="checkout_click"
+                        data-ml-goal-plan={planItem.id}
                         onClick={(e) => {
                           e.stopPropagation();
                           setSelectedPlan(planItem.id);
@@ -1111,6 +1140,8 @@ export function MultiStepOnboarding() {
               <button
                 type="button"
                 disabled={isSaving || isUpgrading}
+                data-ml-goal="checkout_click"
+                data-ml-goal-plan={selectedPlan}
                 onClick={() => handleComplete(selectedPlan)}
                 className="w-full py-4 rounded-xl bg-[#FF4742] hover:bg-[#e03a35] text-white text-sm sm:text-base font-black shadow-xl shadow-red-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF4742] focus-visible:ring-offset-2 dark:focus-visible:ring-offset-neutral-900 cursor-pointer disabled:opacity-60"
               >
@@ -1123,8 +1154,8 @@ export function MultiStepOnboarding() {
                       {selectedPlan === "weekly"
                         ? "$6.99/week (~$0.99/day)"
                         : selectedPlan === "monthly"
-                        ? "$17.99/month (~$0.60/day)"
-                        : "$49.99 (One-Time)"}
+                        ? "$9.99/month (~$0.33/day)"
+                        : "$29.99 (One-Time)"}
                     </span>
                     <ArrowRight className="w-4 h-4" />
                   </>
@@ -1143,6 +1174,72 @@ export function MultiStepOnboarding() {
                 </button>
               </div>
             </div>
+
+        {/* Step 4 email entry dialog for non-blocking mobile in-app WebView checkout */}
+        {showEmailDialog && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+            <div className="relative w-full max-w-md bg-white dark:bg-neutral-900 rounded-2xl p-6 shadow-2xl space-y-4 text-left border border-neutral-200 dark:border-neutral-800">
+              <button
+                type="button"
+                onClick={() => setShowEmailDialog(false)}
+                className="absolute top-4 right-4 text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 p-1 cursor-pointer focus:outline-none"
+              >
+                <X className="w-4 h-4" />
+              </button>
+
+              <div className="space-y-1">
+                <h3 className="text-xl font-bold text-neutral-900 dark:text-white">
+                  Enter your email address
+                </h3>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  Your Pro Access pass and Stripe checkout receipt will be sent here.
+                </p>
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (emailInput && emailInput.includes("@")) {
+                    setShowEmailDialog(false);
+                    handleComplete(pendingPlan, emailInput);
+                  }
+                }}
+                className="space-y-3"
+              >
+                <input
+                  type="email"
+                  required
+                  value={emailInput}
+                  onChange={(e) => setEmailInput(e.target.value)}
+                  placeholder="name@example.com"
+                  className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-[#FF4742] focus:bg-white dark:focus:bg-neutral-900"
+                  autoFocus
+                />
+
+                <button
+                  type="submit"
+                  disabled={isSaving || isUpgrading}
+                  data-ml-goal="checkout_click"
+                  data-ml-goal-plan={pendingPlan}
+                  className="w-full py-3 rounded-xl font-bold bg-[#FF4742] hover:bg-[#e03a35] text-white transition-all cursor-pointer flex items-center justify-center gap-2 text-sm shadow-md disabled:opacity-60"
+                >
+                  <Lock className="w-4 h-4" />
+                  <span>
+                    {isSaving || isUpgrading
+                      ? "Preparing Checkout..."
+                      : `Continue to Checkout (${
+                          pendingPlan === "weekly"
+                            ? "$6.99"
+                            : pendingPlan === "monthly"
+                            ? "$9.99"
+                            : "$29.99"
+                        })`}
+                  </span>
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
 
             {/* Refund & Guarantee Trust Badges */}
             <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-neutral-500 dark:text-neutral-400 font-medium border-t border-neutral-100 dark:border-neutral-800 pt-4">

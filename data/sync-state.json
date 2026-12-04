@@ -1,23 +1,23 @@
 {
-  "lastSyncDate": "2026-11-05",
-  "lastSyncTimestamp": 1793904036513,
-  "syncedCount": 44380,
-  "addedCount": 550,
-  "updatedCount": 43830,
+  "lastSyncDate": "2026-12-01",
+  "lastSyncTimestamp": 1796136919869,
+  "syncedCount": 19961,
+  "addedCount": 17587,
+  "updatedCount": 2374,
   "deletedExpiredCount": 0,
   "retentionDays": 60,
   "source": "universal-multi-source",
-  "targetCount": 5000,
+  "targetCount": 4000,
   "sources": {
-    "arbeitnow": 1919,
-    "wwr": 420,
-    "jobicy": 393,
-    "remoteok": 99,
-    "remotive": 10,
+    "arbeitnow": 1800,
+    "wwr": 1365,
+    "jobicy": 401,
+    "remoteok": 100,
+    "remotive": 16,
     "himalayas": 20,
     "reliefweb": 0,
-    "ats": 9071,
+    "ats": 8871,
     "tasks": 8550,
-    "medical": 25000
+    "medical": 0
   }
 }

@@ -4,6 +4,8 @@ import { getJobBySlug, getJobById } from "@/lib/jobs-repository";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com";
 
+export const revalidate = 86400;
+
 interface PageProps {
   params: Promise<{ slug: string }>;
 }

@@ -16,7 +16,19 @@ const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
 
 const JUNK_EMAIL_DOMAINS = [
   "example.com", "test.com", "domain.com", "sentry.io", "w3.org", "schema.org", "github.com",
+  "remoteworkdaily.com", "jobicy.com", "weworkremotely.com", "remoteok.com",
+  "greenhouse.io", "lever.co", "ashbyhq.com", "remotive.com", "himalayas.app",
 ];
+
+const BOGUS_EMAIL_DOMAIN_RE =
+  /^(?:[a-z0-9-]+\.)*(?:remoteworkdaily\.com|arbeitnow\.[a-z.]+|jobicy\.com|weworkremotely\.com|remoteok\.com|greenhouse\.io|lever\.co|ashbyhq\.com|remotive\.com|himalayas\.app)$/i;
+
+export function isBogusEmailDomain(domain: string = ""): boolean {
+  const d = domain.toLowerCase().trim();
+  if (!d || !d.includes(".")) return true;
+  if (JUNK_EMAIL_DOMAINS.includes(d)) return true;
+  return BOGUS_EMAIL_DOMAIN_RE.test(d);
+}
 
 const SENIOR_SPECIALIZED_ROLES = /\b(senior|lead|staff|principal|director|head of|vp|vice president|chief|architect|manager|engineer|developer|designer|product|data scientist|quantitative|analyst|finance|cfo|cto|controller|consultant|specialist|strategist)\b/i;
 
@@ -31,12 +43,13 @@ export function generateExternalId(company: string, title: string, location: str
 }
 
 /**
- * Extracts HR/Employer contact email from text with smart domain fallback.
+ * Extracts genuine HR/Employer contact email from job posting text only.
+ * Never fabricates guessed careers@company.com or aggregator/remoteworkdaily.com emails.
  */
 export function extractEmployerEmail(
   text: string = "",
-  companyWebsite: string = "",
-  companyName: string = ""
+  _companyWebsite: string = "",
+  _companyName: string = ""
 ): string | undefined {
   if (text) {
     const matches = text.match(EMAIL_REGEX);
@@ -44,30 +57,10 @@ export function extractEmployerEmail(
       for (const m of matches) {
         const lower = m.toLowerCase().trim();
         const domain = lower.split("@")[1];
-        if (domain && !JUNK_EMAIL_DOMAINS.includes(domain) && !lower.endsWith(".png") && !lower.endsWith(".jpg")) {
+        if (domain && !isBogusEmailDomain(domain) && !lower.endsWith(".png") && !lower.endsWith(".jpg")) {
           return lower;
         }
       }
-    }
-  }
-
-  // Smart domain fallback
-  if (companyWebsite) {
-    try {
-      const url = new URL(companyWebsite.startsWith("http") ? companyWebsite : `https://${companyWebsite}`);
-      const host = url.hostname.replace(/^www\./, "");
-      if (host && host.includes(".") && !JUNK_EMAIL_DOMAINS.includes(host)) {
-        return `careers@${host}`;
-      }
-    } catch {
-      // Invalid URL, continue
-    }
-  }
-
-  if (companyName) {
-    const cleanCompany = companyName.toLowerCase().replace(/[^a-z0-9]/g, "");
-    if (cleanCompany.length >= 3) {
-      return `careers@${cleanCompany}.com`;
     }
   }
 

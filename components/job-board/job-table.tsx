@@ -194,13 +194,13 @@ export function JobTable({
                   </div>
                   <h3 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white">
                     {isTasksFiltered
-                      ? "Unlock 8,500+ Verified Tasks & Quick Cash Gigs ($50 – $500/task)"
-                      : "Unlock 65,000+ Verified Direct Roles, Medical Aid & Instant Gigs"}
+                      ? "Unlock Direct Verified Tasks & Paid Micro-Gigs ($50 – $500/task)"
+                      : "Unlock All Direct ATS Roles, Early Access & Verified HR Contacts"}
                   </h3>
                   <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-xl leading-relaxed">
                     {isTasksFiltered
-                      ? "Stop waiting weeks for resume callbacks. Pro members get instant access to direct creator briefs, 15-minute usability tests, AI rating tasks, and open-source code bounties paying out within 24–48 hours."
-                      : "Bypass 200+ automated LinkedIn applicants. Our members unlock unadvertised direct ATS listings at GitLab, Supabase, Linear, and 8,500+ instant-earning task briefs."}
+                      ? "Skip waiting weeks for resume callbacks. Get instant access to direct creator briefs, usability tests, AI evaluation tasks, and open-source bounties."
+                      : "Skip the 500+ applicant LinkedIn pile. Try full access for 7 days for $2.99 one-time—no auto-renewal, direct ATS portals, and verified hiring manager emails."}
                   </p>
                 </div>
 
@@ -213,11 +213,11 @@ export function JobTable({
                     className="w-full sm:w-auto px-4 sm:px-7 py-3.5 sm:py-4 rounded-2xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-xl shadow-red-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 text-center"
                   >
                     <Zap className="w-4 h-4 fill-current shrink-0" />
-                    <span>Unlock Full Feed (From $6.99/wk)</span>
+                    <span>Unlock 7-Day Pass ($2.99 One-Time)</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                   <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">
-                    7-Day Money-Back Guarantee • Cancel Anytime
+                    Zero Auto-Renewal • 7-Day Money-Back Guarantee
                   </span>
                 </div>
               </div>
@@ -226,15 +226,18 @@ export function JobTable({
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
                 <div 
                   onClick={openUpgradeModal}
-                  className="p-3.5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white/80 dark:bg-neutral-800/50 cursor-pointer hover:border-neutral-300 transition-all text-left"
+                  className="p-3.5 rounded-2xl border-2 border-amber-400/80 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer hover:border-amber-500 transition-all text-left relative"
                 >
-                  <span className="text-[10px] font-black uppercase text-neutral-500 block">Weekly Sprint</span>
+                  <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-amber-500 text-[9px] font-black uppercase text-white">
+                    No Auto-Renew
+                  </span>
+                  <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 block">7-Day Starter Pass</span>
                   <div className="mt-1">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$6.99</span>
-                    <span className="text-xs text-neutral-500"> / week</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$2.99</span>
+                    <span className="text-xs text-neutral-500"> one-time</span>
                   </div>
-                  <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-                    Direct ATS links unlocked. Cancel anytime.
+                  <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-1">
+                    Full 7-day access. Never renews automatically.
                   </p>
                 </div>
 
@@ -247,7 +250,7 @@ export function JobTable({
                   </span>
                   <span className="text-[10px] font-black uppercase text-[#FF4742] block">Monthly Pro</span>
                   <div className="mt-1">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$17.99</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$9.99</span>
                     <span className="text-xs text-neutral-500"> / month</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
@@ -261,11 +264,11 @@ export function JobTable({
                 >
                   <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block">Lifetime Access</span>
                   <div className="mt-1">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$49.99</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$29.99</span>
                     <span className="text-xs text-neutral-500"> one-time</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-                    Pay once. Perpetual access for your career.
+                    Pay once (equals 3 months). Perpetual access forever.
                   </p>
                 </div>
               </div>
@@ -301,7 +304,7 @@ export function JobTable({
                     data-ml-goal-location="job_table_overlay_btn"
                     className="w-full py-3 px-4 rounded-xl text-xs font-black bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/25 active:scale-95 transition-all"
                   >
-                    {isTasksFiltered ? "Unlock 8,500+ Tasks & Gigs" : "Unlock Feed (From $6.99/wk)"}
+                    {isTasksFiltered ? "Unlock 8,500+ Tasks & Gigs" : "Unlock Feed ($2.99 7-Day Pass)"}
                   </button>
                 </div>
               </div>

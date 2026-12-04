@@ -7,7 +7,7 @@ import { useSubscription } from "@/components/auth/subscription-context";
 
 export function ProPricingCards() {
   const { openUpgradeModal, userEmail, hasActiveSubscription, subscriptionPlan } = useSubscription();
-  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("monthly");
+  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("starter");
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -28,32 +28,32 @@ export function ProPricingCards() {
 
   const plans = [
     {
-      id: "weekly" as CandidatePlanId,
-      name: "Weekly Sprint",
-      price: "$6.99",
-      period: "/ week",
-      billing: "$6.99 billed weekly · Auto-renews · Cancel anytime",
-      badge: "Sprint Search",
+      id: "starter" as CandidatePlanId,
+      name: "7-Day Starter Pass",
+      price: "$2.99",
+      period: "one-time",
+      billing: "$2.99 one-time · Zero auto-renewal · Full 7-day access",
+      badge: "Risk-Free Starter",
       highlighted: false,
-      cta: "Start Weekly Sprint",
-      description: "Ideal for active applicants conducting a fast 1-2 week job search sprint.",
+      cta: "Get 7-Day Pass ($2.99)",
+      description: "Save vs. $6.99/wk recurring — try Early Access, direct ATS links, and verified HR contacts for 7 days with zero subscription commitment.",
       features: [
         "🔥 6-Hour Early Access to new roles",
-        "Direct ATS Application Links unlocked",
-        "Direct Company Career stream access",
+        "Unlimited Direct ATS Application Links",
         "📬 Unlocked Verified HR Contact Emails",
         "✨ AI Job Match Score & Tailor Preview",
+        "💳 One-time $2.99 — never auto-renews",
       ],
     },
     {
       id: "monthly" as CandidatePlanId,
       name: "Monthly Pro",
-      price: "$17.99",
+      price: "$9.99",
       period: "/ month",
-      billing: "$17.99 billed monthly · Auto-renews · Cancel anytime",
+      billing: "$9.99 billed monthly · Auto-renews · Cancel anytime",
       badge: "Most Popular",
       highlighted: true,
-      cta: "Get Monthly Pro (Save 30%)",
+      cta: "Get Monthly Pro ($9.99/mo)",
       description: "Our most popular plan for active candidates through multi-stage interview rounds.",
       features: [
         "🔥 6-Hour Early Access (Beat 500+ applicants)",
@@ -67,13 +67,13 @@ export function ProPricingCards() {
     {
       id: "lifetime" as CandidatePlanId,
       name: "Lifetime Access",
-      price: "$49.99",
+      price: "$29.99",
       period: "one-time",
-      billing: "$49.99 pay once · Never renews · Perpetual access",
+      billing: "$29.99 pay once · Never renews · Perpetual access",
       badge: "Best Value",
       highlighted: false,
-      cta: "Get Lifetime Access",
-      description: "Pay once and monitor the remote job market throughout your entire career.",
+      cta: "Get Lifetime Access ($29.99)",
+      description: "Pay once (just 3 months of Pro) and monitor the remote job market throughout your entire career.",
       features: [
         "Perpetual access to all current and future features",
         "🔥 Permanent 6-Hour Early Access to all fresh roles",
@@ -218,7 +218,7 @@ export function ProPricingCards() {
                 <button
                   type="button"
                   disabled={isLoading}
-                  data-ml-goal="pricing_cta"
+                  data-ml-goal="checkout_click"
                   data-ml-goal-plan={p.id}
                   onClick={(e) => {
                     e.stopPropagation();

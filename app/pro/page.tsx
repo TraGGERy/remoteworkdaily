@@ -12,7 +12,7 @@ import { ProPricingCards } from "@/components/pricing/pro-pricing-cards";
 export const metadata: Metadata = {
   title: "Remote Work Daily Pro — Beat 500+ Applicants with 6-Hour Early Access",
   description:
-    "Stop being applicant #600 on LinkedIn. Get 6-hour early access to fresh remote jobs from company career portals, direct hiring manager emails, and AI resume tailoring. From $6.99/wk with 7-day guarantee.",
+    "Stop being applicant #600 on LinkedIn. Get 6-hour early access to fresh remote jobs from company career portals, direct hiring manager emails, and AI resume tailoring. Starting at $2.99 one-time (7-day pass, no auto-renew).",
   keywords: [
     "remote job early access",
     "remote work pro pass",
@@ -97,8 +97,8 @@ export default function ProPage() {
     offers: [
       {
         "@type": "Offer",
-        name: "Weekly Sprint",
-        price: "6.99",
+        name: "7-Day Starter Pass",
+        price: "2.99",
         priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         url: "https://remoteworkdaily.com/pro",
@@ -106,7 +106,7 @@ export default function ProPage() {
       {
         "@type": "Offer",
         name: "Monthly Pro",
-        price: "17.99",
+        price: "9.99",
         priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         url: "https://remoteworkdaily.com/pro",
@@ -114,7 +114,7 @@ export default function ProPage() {
       {
         "@type": "Offer",
         name: "Lifetime Access",
-        price: "49.99",
+        price: "29.99",
         priceCurrency: "USD",
         priceValidUntil: "2027-12-31",
         url: "https://remoteworkdaily.com/pro",

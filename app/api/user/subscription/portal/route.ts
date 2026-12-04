@@ -1,5 +1,15 @@
 import { NextResponse } from "next/server";
-import { createCustomerPortalSession } from "@/lib/stripe";
+import { auth, currentUser } from "@clerk/nextjs/server";
+import { createCustomerPortalSession, getAppBaseUrl } from "@/lib/stripe";
+
+function isClerkConfigured(): boolean {
+  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
+  return Boolean(
+    publishableKey &&
+      !publishableKey.includes("placeholder") &&
+      (publishableKey.startsWith("pk_test_") || publishableKey.startsWith("pk_live_"))
+  );
+}
 
 export async function POST(request: Request) {
   try {
@@ -13,10 +23,45 @@ export async function POST(request: Request) {
       );
     }
 
-    const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Production auth guard: verify signed-in Clerk user owns the target email
+    if (isClerkConfigured() && process.env.NODE_ENV === "production") {
+      const { userId } = await auth();
+      if (!userId) {
+        return NextResponse.json(
+          { error: "Authentication required. Please sign in to access the billing portal." },
+          { status: 401 }
+        );
+      }
+
+      const user = await currentUser();
+      const ownedEmails = new Set(
+        (user?.emailAddresses || [])
+          .map((e) => e.emailAddress?.toLowerCase().trim())
+          .filter((e): e is string => Boolean(e))
+      );
+      if (user?.primaryEmailAddress?.emailAddress) {
+        ownedEmails.add(user.primaryEmailAddress.emailAddress.toLowerCase().trim());
+      }
+
+      if (!ownedEmails.has(normalizedEmail)) {
+        return NextResponse.json(
+          { error: "Forbidden: You can only open the billing portal for your signed-in account." },
+          { status: 403 }
+        );
+      }
+    }
+
+    const appUrl = getAppBaseUrl();
+    const safeReturnUrl =
+      typeof returnUrl === "string" && returnUrl.startsWith(appUrl)
+        ? returnUrl
+        : `${appUrl}/dashboard`;
+
     const sessionUrl = await createCustomerPortalSession({
-      email: email.toLowerCase().trim(),
-      returnUrl: returnUrl || `${appUrl}/dashboard`,
+      email: normalizedEmail,
+      returnUrl: safeReturnUrl,
     });
 
     if (!sessionUrl) {

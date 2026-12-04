@@ -1004,7 +1004,7 @@ export function CareerHoundOnboardingFlow() {
                         </div>
                         <div className="text-right">
                           <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                            $49.99
+                            $29.99
                           </span>
                           <span className="text-xs text-slate-400 block font-normal">
                             /forever
@@ -1055,7 +1055,7 @@ export function CareerHoundOnboardingFlow() {
                         </div>
                         <div className="text-right">
                           <span className="text-2xl sm:text-3xl font-extrabold text-slate-900">
-                            $17.99
+                            $9.99
                           </span>
                           <span className="text-xs text-slate-400 block font-normal">
                             /month
@@ -1124,6 +1124,8 @@ export function CareerHoundOnboardingFlow() {
                     <button
                       type="button"
                       onClick={handleContinueClick}
+                      data-ml-goal="checkout_click"
+                      data-ml-goal-plan={state.selectedPricingPlan}
                       disabled={isProcessingCheckout}
                       className="w-full py-4 px-6 rounded-xl text-base font-bold bg-slate-950 text-white hover:bg-slate-800 active:scale-[0.99] transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
                     >
@@ -1253,13 +1255,15 @@ export function CareerHoundOnboardingFlow() {
               <button
                 type="submit"
                 disabled={isProcessingCheckout}
+                data-ml-goal="checkout_click"
+                data-ml-goal-plan={state.selectedPricingPlan}
                 className="w-full py-3 rounded-xl font-bold bg-slate-950 text-white hover:bg-slate-800 transition-all cursor-pointer flex items-center justify-center gap-2 text-sm"
               >
                 <Lock className="w-4 h-4" />
                 <span>
                   {isProcessingCheckout
                     ? "Redirecting..."
-                    : `Continue to Checkout (${state.selectedPricingPlan === "lifetime" ? "$49.99" : state.selectedPricingPlan === "monthly" ? "$17.99" : "$6.99"})`}
+                    : `Continue to Checkout (${state.selectedPricingPlan === "lifetime" ? "$29.99" : state.selectedPricingPlan === "monthly" ? "$9.99" : "$2.99"})`}
                 </span>
               </button>
             </form>

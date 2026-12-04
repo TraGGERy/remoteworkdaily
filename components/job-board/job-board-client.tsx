@@ -7,7 +7,6 @@ import { filterJobs } from "@/lib/filter-jobs";
 import { SuggestedFilters } from "./suggested-filters";
 import { FilterBar } from "./filter-bar";
 import { JobTable } from "./job-table";
-import { CandidateHunterPass } from "./candidate-hunter-pass";
 import { CandidateOnboardingModal } from "./candidate-onboarding-modal";
 import { useSubscription } from "@/components/auth/subscription-context";
 
@@ -59,6 +58,7 @@ export function JobBoardClient({
     tags: initialTag ? [initialTag] : searchParams.get("tags") ? searchParams.get("tags")!.split(",") : [],
     sortBy: (searchParams.get("sort") as FilterState["sortBy"]) || "default",
     freshness: (searchParams.get("freshness") as FilterState["freshness"]) || "all",
+    experienceLevel: (searchParams.get("experience") as FilterState["experienceLevel"]) || "all",
     directAtsOnly: searchParams.get("direct") === "true",
     transparentPayOnly: searchParams.get("transparent") === "true",
     worldwideOnly: initialWorldwideOnly !== undefined ? initialWorldwideOnly : searchParams.get("worldwide") === "true",
@@ -83,6 +83,7 @@ export function JobBoardClient({
       filters.benefits.length === 0 &&
       filters.sortBy === "default" &&
       filters.freshness === "all" &&
+      (!filters.experienceLevel || filters.experienceLevel === "all") &&
       !filters.directAtsOnly &&
       !filters.transparentPayOnly &&
       Boolean(filters.worldwideOnly) === Boolean(initialWorldwideOnly) &&
@@ -119,6 +120,7 @@ export function JobBoardClient({
         if (filters.tags.length > 0) params.set("tags", filters.tags.join(","));
         if (filters.sortBy && filters.sortBy !== "default") params.set("sort", filters.sortBy);
         if (filters.freshness && filters.freshness !== "all") params.set("freshness", filters.freshness);
+        if (filters.experienceLevel && filters.experienceLevel !== "all") params.set("experience", filters.experienceLevel);
         if (filters.directAtsOnly) params.set("direct", "true");
         if (filters.transparentPayOnly) params.set("transparent", "true");
         if (filters.worldwideOnly) params.set("worldwide", "true");
@@ -167,6 +169,7 @@ export function JobBoardClient({
       if (nextFilters.tags.length > 0) params.set("tags", nextFilters.tags.join(","));
       if (nextFilters.sortBy && nextFilters.sortBy !== "default") params.set("sort", nextFilters.sortBy);
       if (nextFilters.freshness && nextFilters.freshness !== "all") params.set("freshness", nextFilters.freshness);
+      if (nextFilters.experienceLevel && nextFilters.experienceLevel !== "all") params.set("experience", nextFilters.experienceLevel);
       if (nextFilters.directAtsOnly) params.set("direct", "true");
       if (nextFilters.transparentPayOnly) params.set("transparent", "true");
       if (nextFilters.worldwideOnly) params.set("worldwide", "true");
@@ -196,6 +199,7 @@ export function JobBoardClient({
       tags: [],
       sortBy: "default",
       freshness: "all",
+      experienceLevel: "all",
       directAtsOnly: false,
       transparentPayOnly: false,
       worldwideOnly: false,
@@ -219,7 +223,7 @@ export function JobBoardClient({
   const handleRefreshJobs = async () => {
     setIsSyncing(true);
     try {
-      const res = await fetch(`/api/jobs?sync=true&refresh=true&limit=100&_t=${Date.now()}`);
+      const res = await fetch(`/api/jobs?refresh=true&limit=100&_t=${Date.now()}`);
       if (res.ok) {
         const data = await res.json();
         if (data.jobs && Array.isArray(data.jobs)) {
@@ -268,12 +272,7 @@ export function JobBoardClient({
         totalResults={displayedTotalResults}
       />
 
-      {/* Candidate Early-Bird Hunter Pass (One-Time Payment Upgrade) */}
-      <div className="pt-2">
-        <CandidateHunterPass />
-      </div>
-
-      {/* Job Table Listings */}
+      {/* Job Table Listings (Directly below filter bar for a clean, CareerHound-simple layout) */}
       <JobTable
         jobs={filteredJobs}
         onTagClick={handleTagClick}

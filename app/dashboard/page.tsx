@@ -5,10 +5,20 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Job } from "@/lib/types";
 import { formatSalary, timeAgo } from "@/lib/utils";
+import {
+  TrackedJob,
+  ApplicationStatus,
+  getTrackedJobs,
+  updateJobStatus,
+  updateJobNotes,
+  removeTrackedJob,
+  TRACKER_UPDATED_EVENT,
+} from "@/lib/candidate-tracker";
 import { useSubscription } from "@/components/auth/subscription-context";
 import { useAppAuth } from "@/components/auth/auth-provider";
 import {
   Briefcase,
+  Bookmark,
   Eye,
   Send,
   Plus,
@@ -26,9 +36,42 @@ import {
   Mail,
   Clock,
   Sparkles,
+  Award,
+  MessageSquare,
 } from "lucide-react";
 
-type DashboardTab = "employer" | "subscription" | "settings";
+type DashboardTab = "tracker" | "subscription" | "settings" | "employer";
+
+const TRACKER_STATUS_META: Record<
+  ApplicationStatus,
+  { label: string; badgeClass: string }
+> = {
+  saved: {
+    label: "Saved",
+    badgeClass:
+      "bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700",
+  },
+  applied: {
+    label: "Applied",
+    badgeClass:
+      "bg-sky-100 dark:bg-sky-950/70 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800",
+  },
+  interviewing: {
+    label: "Interviewing",
+    badgeClass:
+      "bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-800",
+  },
+  offer: {
+    label: "Offer",
+    badgeClass:
+      "bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300/70 dark:border-emerald-800",
+  },
+  rejected: {
+    label: "Rejected",
+    badgeClass:
+      "bg-red-100 dark:bg-red-950/70 text-red-700 dark:text-red-300 border border-red-200 dark:border-red-900",
+  },
+};
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -37,6 +80,7 @@ export default function DashboardPage() {
     userEmail,
     hasActiveSubscription,
     subscriptionPlan,
+    passDaysRemaining,
     cancelSubscription,
     deleteAccount,
     openUpgradeModal,
@@ -45,7 +89,45 @@ export default function DashboardPage() {
 
   const { isConfigured } = useAppAuth();
 
-  const [activeTab, setActiveTab] = useState<DashboardTab>("employer");
+  const [activeTab, setActiveTab] = useState<DashboardTab>("tracker");
+
+  // Saved Jobs & Application Tracker State
+  const [trackedJobs, setTrackedJobs] = useState<TrackedJob[]>([]);
+  const [trackerFilter, setTrackerFilter] = useState<"all" | ApplicationStatus>("all");
+
+  useEffect(() => {
+    const syncTracker = () => setTrackedJobs(getTrackedJobs());
+    syncTracker();
+    window.addEventListener(TRACKER_UPDATED_EVENT, syncTracker);
+    window.addEventListener("storage", syncTracker);
+    return () => {
+      window.removeEventListener(TRACKER_UPDATED_EVENT, syncTracker);
+      window.removeEventListener("storage", syncTracker);
+    };
+  }, []);
+
+  const handleTrackerStatusChange = (jobId: string, status: ApplicationStatus) => {
+    setTrackedJobs(updateJobStatus(jobId, status));
+  };
+
+  const handleTrackerNotesChange = (jobId: string, notes: string) => {
+    setTrackedJobs(updateJobNotes(jobId, notes));
+  };
+
+  const handleRemoveTracked = (jobId: string) => {
+    setTrackedJobs(removeTrackedJob(jobId));
+  };
+
+  const filteredTrackedJobs =
+    trackerFilter === "all"
+      ? trackedJobs
+      : trackedJobs.filter((j) => j.status === trackerFilter);
+
+  const savedCount = trackedJobs.filter((j) => j.status === "saved").length;
+  const appliedCount = trackedJobs.filter((j) => j.status === "applied").length;
+  const interviewOrOfferCount = trackedJobs.filter(
+    (j) => j.status === "interviewing" || j.status === "offer"
+  ).length;
 
   // Employer Jobs State
   const [employerEmail, setEmployerEmail] = useState<string>("");
@@ -317,12 +399,14 @@ export default function DashboardPage() {
   };
 
   const planNameFormatted =
-    subscriptionPlan === "weekly"
+    subscriptionPlan === "starter"
+      ? "7-Day Starter Pass ($2.99 one-time)"
+      : subscriptionPlan === "weekly"
       ? "Weekly Sprint ($6.99/week)"
       : subscriptionPlan === "lifetime"
-      ? "Lifetime All-Access ($49.99 one-time)"
+      ? "Lifetime All-Access ($29.99 one-time)"
       : subscriptionPlan === "monthly"
-      ? "Monthly Pro ($17.99/month)"
+      ? "Monthly Pro ($9.99/month)"
       : "Active Candidate Pass";
 
   return (
@@ -341,32 +425,62 @@ export default function DashboardPage() {
             Account & Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            Manage your candidate subscriptions, active job postings, and notifications.
+            Manage your Remote Work Daily Pro access, job alerts, and account settings.
           </p>
         </div>
 
         <Link
-          href="/hire-remotely"
+          href="/"
           className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-md shadow-red-500/20 active:scale-95 transition-all"
         >
-          <Plus className="w-4 h-4" />
-          <span>Post a Job ($249 once)</span>
+          <Sparkles className="w-4 h-4" />
+          <span>Browse Verified Jobs</span>
         </Link>
       </div>
+
+      {/* 7-Day Starter Pass Countdown & Upgrade Banner */}
+      {hasActiveSubscription && subscriptionPlan === "starter" && (
+        <div className="mb-6 p-4 sm:p-5 rounded-2xl border-2 border-amber-300/80 dark:border-amber-700/70 bg-gradient-to-r from-amber-50 via-white to-red-50/40 dark:from-amber-950/30 dark:via-neutral-900 dark:to-neutral-900 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-[11px] font-black uppercase">
+              <Clock className="w-3.5 h-3.5" />
+              <span>
+                {passDaysRemaining !== null
+                  ? `${passDaysRemaining} ${passDaysRemaining === 1 ? "day" : "days"} left on your 7-Day Starter Pass`
+                  : "7-Day Starter Pass Active (No Auto-Renew)"}
+              </span>
+            </div>
+            <h2 className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">
+              Keep your 6-hour early access &amp; HR emails running
+            </h2>
+            <p className="text-xs text-neutral-600 dark:text-neutral-400">
+              Your $2.99 pass will never auto-renew. Upgrade anytime to Monthly Pro ($9.99/mo) or Lifetime Access ($29.99 one-time).
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openUpgradeModal}
+            data-ml-goal="pricing_cta"
+            className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/20 active:scale-95 transition-all"
+          >
+            <span>Upgrade to Monthly ($9.99) or Lifetime ($29.99) →</span>
+          </button>
+        </div>
+      )}
 
       {/* Navigation Tabs */}
       <div className="flex items-center gap-2 border-b border-neutral-200 dark:border-neutral-800 mb-8 overflow-x-auto no-scrollbar">
         <button
           type="button"
-          onClick={() => setActiveTab("employer")}
+          onClick={() => setActiveTab("tracker")}
           className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
-            activeTab === "employer"
+            activeTab === "tracker"
               ? "border-[#FF4742] text-[#FF4742]"
               : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
           }`}
         >
-          <Briefcase className="w-4 h-4" />
-          <span>Employer Postings ({jobs.length})</span>
+          <Bookmark className="w-4 h-4" />
+          <span>Saved &amp; Applications ({trackedJobs.length})</span>
         </button>
 
         <button
@@ -397,7 +511,252 @@ export default function DashboardPage() {
           <Settings className="w-4 h-4" />
           <span>Settings & Alerts</span>
         </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveTab("employer")}
+          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
+            activeTab === "employer"
+              ? "border-[#FF4742] text-[#FF4742]"
+              : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
+          }`}
+        >
+          <Briefcase className="w-4 h-4" />
+          <span>Employer Postings ({jobs.length})</span>
+        </button>
       </div>
+
+      {/* ========================================================================= */}
+      {/* TAB 0: SAVED JOBS & APPLICATION TRACKER (PRIMARY CANDIDATE WORKSPACE)     */}
+      {/* ========================================================================= */}
+      {activeTab === "tracker" && (
+        <div className="space-y-6 animate-in fade-in duration-150">
+          {/* Tracker Pipeline Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+            <div className="p-4 sm:p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+              <div className="flex items-center justify-between text-neutral-400 text-[11px] font-bold uppercase tracking-wider">
+                <span>Total Tracked</span>
+                <Briefcase className="w-4 h-4 text-[#FF4742]" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-2 tabular-nums">
+                {trackedJobs.length}
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+              <div className="flex items-center justify-between text-neutral-400 text-[11px] font-bold uppercase tracking-wider">
+                <span>Saved</span>
+                <Bookmark className="w-4 h-4 text-neutral-500" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-2 tabular-nums">
+                {savedCount}
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+              <div className="flex items-center justify-between text-neutral-400 text-[11px] font-bold uppercase tracking-wider">
+                <span>Applied</span>
+                <Send className="w-4 h-4 text-sky-500" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-2 tabular-nums">
+                {appliedCount}
+              </div>
+            </div>
+
+            <div className="p-4 sm:p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm">
+              <div className="flex items-center justify-between text-neutral-400 text-[11px] font-bold uppercase tracking-wider">
+                <span>Interviews &amp; Offers</span>
+                <Award className="w-4 h-4 text-emerald-500" />
+              </div>
+              <div className="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-2 tabular-nums">
+                {interviewOrOfferCount}
+              </div>
+            </div>
+          </div>
+
+          {/* Filter Pills + Tracked Jobs List */}
+          <div className="rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 overflow-hidden shadow-sm">
+            <div className="p-4 sm:p-5 border-b border-neutral-100 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h2 className="font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white">
+                  Your Saved Jobs &amp; Application Pipeline
+                </h2>
+                <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                  Every job you bookmark or apply to is saved automatically here. Update stages as you hear back.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                {(["all", "saved", "applied", "interviewing", "offer", "rejected"] as const).map(
+                  (statusKey) => {
+                    const count =
+                      statusKey === "all"
+                        ? trackedJobs.length
+                        : trackedJobs.filter((j) => j.status === statusKey).length;
+                    const label =
+                      statusKey === "all" ? "All" : TRACKER_STATUS_META[statusKey].label;
+                    return (
+                      <button
+                        key={statusKey}
+                        type="button"
+                        onClick={() => setTrackerFilter(statusKey)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
+                          trackerFilter === statusKey
+                            ? "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900"
+                            : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+                        }`}
+                      >
+                        {label} ({count})
+                      </button>
+                    );
+                  }
+                )}
+              </div>
+            </div>
+
+            {filteredTrackedJobs.length === 0 ? (
+              <div className="p-10 sm:p-12 text-center space-y-4">
+                <div className="w-12 h-12 mx-auto rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-neutral-400">
+                  <Bookmark className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-base text-neutral-900 dark:text-white">
+                    {trackedJobs.length === 0
+                      ? "No saved or applied jobs yet"
+                      : `No jobs in "${trackerFilter}" stage`}
+                  </h3>
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-md mx-auto mt-1">
+                    {trackedJobs.length === 0
+                      ? "Click the Bookmark button on any job to save it for later, or click Apply directly to automatically log it in your tracker."
+                      : "Switch filter pills above or update a job's status to track your interview progress."}
+                  </p>
+                </div>
+                {trackedJobs.length === 0 && (
+                  <Link
+                    href="/"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-md shadow-red-500/20"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    <span>Browse Verified Remote Jobs</span>
+                  </Link>
+                )}
+              </div>
+            ) : (
+              <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                {filteredTrackedJobs.map((item) => {
+                  const meta = TRACKER_STATUS_META[item.status] || TRACKER_STATUS_META.saved;
+                  const jobHref = item.slug
+                    ? `/jobs/${item.jobId}/${item.slug}`
+                    : item.applyUrl;
+                  return (
+                    <div
+                      key={item.jobId}
+                      className="p-4 sm:p-5 flex flex-col gap-3 hover:bg-neutral-50/70 dark:hover:bg-neutral-800/30 transition-colors"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-2 flex-wrap">
+                            <Link
+                              href={jobHref}
+                              className="font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white hover:text-[#FF4742] transition-colors truncate"
+                            >
+                              {item.title}
+                            </Link>
+                            <span
+                              className={`text-[10px] font-black uppercase px-2 py-0.5 rounded-full ${meta.badgeClass}`}
+                            >
+                              {meta.label}
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                            <span className="font-semibold text-neutral-700 dark:text-neutral-300">
+                              {item.company}
+                            </span>
+                            {item.location && (
+                              <>
+                                <span>•</span>
+                                <span>{item.location}</span>
+                              </>
+                            )}
+                            {item.salaryText && (
+                              <>
+                                <span>•</span>
+                                <span className="font-semibold text-emerald-600 dark:text-emerald-400">
+                                  {item.salaryText}
+                                </span>
+                              </>
+                            )}
+                            <span>•</span>
+                            <span>
+                              {item.appliedAt
+                                ? `Applied ${timeAgo(item.appliedAt)}`
+                                : `Saved ${timeAgo(item.savedAt)}`}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                          <select
+                            aria-label={`Application status for ${item.title}`}
+                            value={item.status}
+                            onChange={(e) =>
+                              handleTrackerStatusChange(
+                                item.jobId,
+                                e.target.value as ApplicationStatus
+                              )
+                            }
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 focus:outline-none focus:border-[#FF4742]"
+                          >
+                            <option value="saved">Saved</option>
+                            <option value="applied">Applied</option>
+                            <option value="interviewing">Interviewing</option>
+                            <option value="offer">Offer</option>
+                            <option value="rejected">Rejected</option>
+                          </select>
+
+                          <a
+                            href={item.applyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 hover:border-[#FF4742] text-neutral-700 dark:text-neutral-200 inline-flex items-center gap-1 transition-colors"
+                          >
+                            <span>Portal</span>
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTracked(item.jobId)}
+                            aria-label={`Remove ${item.title} from tracker`}
+                            className="p-1.5 rounded-xl text-neutral-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors"
+                            title="Remove from tracker"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Quick Interview / Follow-up Notes */}
+                      <div className="flex items-center gap-2">
+                        <MessageSquare className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                        <input
+                          type="text"
+                          value={item.notes || ""}
+                          onChange={(e) =>
+                            handleTrackerNotesChange(item.jobId, e.target.value)
+                          }
+                          placeholder="Add quick notes (e.g., messaged hiring manager on LinkedIn, follow up Friday)..."
+                          className="w-full px-3 py-1.5 text-xs rounded-lg border border-neutral-200/80 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 text-neutral-700 dark:text-neutral-300 placeholder-neutral-400 focus:outline-none focus:border-[#FF4742]"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ========================================================================= */}
       {/* TAB 1: EMPLOYER JOB POSTINGS (REAL ACTIVE DATA)                          */}

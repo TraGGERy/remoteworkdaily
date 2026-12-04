@@ -4,8 +4,13 @@ import {
   dispatchPro3DayDigest,
   getActiveProSubscribers,
 } from "@/lib/digest-service";
-import { getActiveCandidatePass } from "@/lib/candidate-passes-repository";
+import {
+  getActiveCandidatePass,
+  getExpiringStarterPassesAsync,
+  markStarterUpgradeReminderSent,
+} from "@/lib/candidate-passes-repository";
 import { getUserProfileByEmail } from "@/lib/user-profiles-repository";
+import { sendStarterPassUpgradeEmail } from "@/lib/email/resend";
 
 export const dynamic = "force-dynamic";
 
@@ -29,14 +34,25 @@ async function handleProDigest(request: Request) {
   const cronSecret = process.env.CRON_SECRET;
   const providedKey = searchParams.get("key");
 
-  // Authorization check (bypassed if CRON_SECRET is not configured or in development mode)
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}` && providedKey !== cronSecret) {
-    // Check if localhost/dev
-    const host = request.headers.get("host") || "";
-    const isLocal = host.includes("localhost") || host.includes("127.0.0.1");
-    if (!isLocal) {
+  // Fail-closed authorization check on non-local hosts and in production
+  const host = (request.headers.get("host") || "").toLowerCase();
+  const isLocalHost =
+    host === "localhost" ||
+    host.startsWith("localhost:") ||
+    host === "127.0.0.1" ||
+    host.startsWith("127.0.0.1:");
+  const isProduction = process.env.NODE_ENV === "production";
+  const hasValidSecret = Boolean(
+    cronSecret &&
+      (authHeader === `Bearer ${cronSecret}` || providedKey === cronSecret)
+  );
+
+  if (isProduction || !isLocalHost) {
+    if (!hasValidSecret) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+  } else if (cronSecret && !hasValidSecret) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const dryRun = searchParams.get("dryRun") === "true";
@@ -82,12 +98,33 @@ async function handleProDigest(request: Request) {
     });
   }
 
-  // Batch dispatch to all due active Pro subscribers
+  // Batch dispatch to all due active Pro subscribers + Day 5–6 Starter Pass upgrade nudges
   try {
     const stats = await dispatchAllDuePro3DayDigests({ dryRun, force });
+
+    // Automated Day 5–6 Starter Pass ($2.99) -> Monthly ($9.99) / Lifetime ($29.99) upgrade reminders
+    const expiringStarters = await getExpiringStarterPassesAsync(2);
+    let upgradeRemindersSent = 0;
+    for (const starter of expiringStarters) {
+      if (dryRun) {
+        upgradeRemindersSent++;
+        continue;
+      }
+      const res = await sendStarterPassUpgradeEmail({
+        email: starter.email,
+        daysRemaining: starter.daysRemaining,
+      });
+      if (res.success) {
+        await markStarterUpgradeReminderSent(starter.email);
+        upgradeRemindersSent++;
+      }
+    }
+
     return NextResponse.json({
       success: true,
       ...stats,
+      starterUpgradeRemindersDue: expiringStarters.length,
+      starterUpgradeRemindersSent: upgradeRemindersSent,
     });
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);

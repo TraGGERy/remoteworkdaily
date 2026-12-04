@@ -25,16 +25,20 @@ function isClerkActive(): boolean {
 
 /**
  * Resolves target email and optional Clerk user ID from server auth or request parameters.
+ * In production with Clerk configured, enforces signed-in session and email ownership.
  */
 async function resolveAccountIdentity(req: Request): Promise<{
   email: string | null;
   clerkUserId: string | null;
   cancelPlan: boolean;
+  authError?: { status: number; message: string };
 }> {
   let clerkUserId: string | null = null;
   let clerkEmail: string | null = null;
+  const ownedClerkEmails = new Set<string>();
+  const clerkActive = isClerkActive();
 
-  if (isClerkActive()) {
+  if (clerkActive) {
     try {
       const authSession = await auth();
       clerkUserId = authSession?.userId || null;
@@ -44,6 +48,14 @@ async function resolveAccountIdentity(req: Request): Promise<{
           user?.primaryEmailAddress?.emailAddress ||
           user?.emailAddresses?.[0]?.emailAddress ||
           null;
+        for (const entry of user?.emailAddresses || []) {
+          if (entry.emailAddress) {
+            ownedClerkEmails.add(entry.emailAddress.toLowerCase().trim());
+          }
+        }
+        if (clerkEmail) {
+          ownedClerkEmails.add(clerkEmail.toLowerCase().trim());
+        }
       }
     } catch (err) {
       console.warn("[Account Deletion] Clerk session resolution bypassed:", err);
@@ -82,6 +94,36 @@ async function resolveAccountIdentity(req: Request): Promise<{
     // Empty body or GET request
   }
 
+  // Production auth guard: verify signed-in Clerk user owns the target email
+  if (clerkActive && process.env.NODE_ENV === "production") {
+    if (!clerkUserId) {
+      return {
+        email: null,
+        clerkUserId: null,
+        cancelPlan,
+        authError: {
+          status: 401,
+          message: "Authentication required. Please sign in to manage or delete your account.",
+        },
+      };
+    }
+
+    if (bodyEmail && !ownedClerkEmails.has(bodyEmail)) {
+      return {
+        email: null,
+        clerkUserId,
+        cancelPlan,
+        authError: {
+          status: 403,
+          message: "Forbidden: You can only delete the account belonging to your signed-in email.",
+        },
+      };
+    }
+
+    const verifiedEmail = (bodyEmail && ownedClerkEmails.has(bodyEmail) ? bodyEmail : clerkEmail)?.toLowerCase().trim() || null;
+    return { email: verifiedEmail, clerkUserId, cancelPlan };
+  }
+
   const email = (clerkEmail || bodyEmail || "").toLowerCase().trim() || null;
   return { email, clerkUserId, cancelPlan };
 }
@@ -94,8 +136,12 @@ export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
     const queryEmail = searchParams.get("email");
-    const { email } = await resolveAccountIdentity(req);
-    const targetEmail = (queryEmail || email || "").toLowerCase().trim();
+    const { email, authError } = await resolveAccountIdentity(req);
+    if (authError) {
+      return NextResponse.json({ error: authError.message }, { status: authError.status });
+    }
+
+    const targetEmail = (email || queryEmail || "").toLowerCase().trim();
 
     if (!targetEmail) {
       return NextResponse.json(
@@ -130,7 +176,10 @@ export async function GET(req: Request) {
  */
 async function processAccountDeletion(req: Request) {
   try {
-    const { email, clerkUserId, cancelPlan } = await resolveAccountIdentity(req);
+    const { email, clerkUserId, cancelPlan, authError } = await resolveAccountIdentity(req);
+    if (authError) {
+      return NextResponse.json({ error: authError.message }, { status: authError.status });
+    }
 
     if (!email) {
       return NextResponse.json(

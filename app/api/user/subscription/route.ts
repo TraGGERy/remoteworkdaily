@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getActiveCandidatePass } from "@/lib/candidate-passes-repository";
+import { getActiveCandidatePass, getPassExpirationInfo } from "@/lib/candidate-passes-repository";
 import { getSubscriber } from "@/lib/subscribers-repository";
 
 export async function GET(request: Request) {
@@ -15,12 +15,27 @@ export async function GET(request: Request) {
   try {
     const pass = await getActiveCandidatePass(normalizedEmail);
     const subscriber = getSubscriber(normalizedEmail);
-    const hasActivePass = Boolean(pass && pass.status === "active");
+    const expInfo = pass ? getPassExpirationInfo(pass) : null;
+    const hasActivePass = Boolean(pass && pass.status === "active" && !expInfo?.isExpired);
     const onboardingCompleted = Boolean(hasActivePass || subscriber);
+
+    let sanitizedPass = null;
+    if (hasActivePass && pass) {
+      const {
+        stripe_session_id: _stripeSessionId,
+        stripe_payment_intent: _stripePaymentIntent,
+        ...safePass
+      } = pass;
+      void _stripeSessionId;
+      void _stripePaymentIntent;
+      sanitizedPass = safePass;
+    }
 
     return NextResponse.json({
       active: hasActivePass,
-      pass: hasActivePass ? pass : null,
+      pass: sanitizedPass,
+      expiresAt: hasActivePass ? expInfo?.expiresAt ?? null : null,
+      daysRemaining: hasActivePass ? expInfo?.daysRemaining ?? null : null,
       onboardingCompleted,
     });
   } catch (error) {

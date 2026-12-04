@@ -237,7 +237,7 @@ export async function GET(req: NextRequest) {
           >
             <span style={{ fontSize: "20px", fontWeight: 900, color: "#FFFFFF" }}>{ctaText}</span>
             <span style={{ fontSize: "11px", fontWeight: 700, color: "#FEE2E2", marginTop: "4px" }}>
-              Plans from $6.99/wk • 7-Day Guarantee
+              $2.99 7-Day Pass (No Auto-Renew) • 7-Day Guarantee
             </span>
           </div>
         </div>
