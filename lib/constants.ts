@@ -216,11 +216,13 @@ export interface CandidateSubscriptionPlan {
 /**
  * Job seeker candidate subscription and access catalog.
  *
- * Implements a low-friction Starter Pass + 3-tier Pro model:
- * - 7-Day Starter Pass ($2.99 one-time, zero auto-renewal — risk-free trial)
- * - Weekly Sprint ($6.99/week, auto-renews, cancel anytime)
- * - Monthly Pro ($17.99/month, auto-renews, cancel anytime, Most Popular)
- * - Lifetime Access ($49.99, one-time payment, perpetual access)
+ * Customer-facing candidate plans (simplified):
+ * - Weekly ($3.99/week, auto-renews, cancel anytime)
+ * - Monthly Pro ($9.99/month, auto-renews, cancel anytime, Most Popular)
+ * - Lifetime Access ($29.99 one-time, pay once, never renews)
+ *
+ * Legacy (not offered in UI; kept for existing purchasers):
+ * - 7-Day Starter Pass ($2.99 one-time, never renews)
  * - Candidate Pro Monthly ($12/month, early access + HR emails + AI tailor)
  * - Candidate Pro Quarterly ($29/quarter, save 20%)
  *
@@ -236,8 +238,8 @@ export const CANDIDATE_PRICING = {
       interval: "week" as const,
       billingType: "one-time" as const,
       billingTerms: "$2.99 one-time payment • Never auto-renews • Full 7-day access",
-      badge: "No Auto-Renew",
-      isPopular: true,
+      badge: "Legacy",
+      isPopular: false,
       description: "Try full Early Access, unlimited direct ATS links, and verified HR contacts for 7 days with zero subscription commitment.",
       features: [
         "🔥 6-Hour Early Access to fresh roles (<15 applicants)",
@@ -249,12 +251,12 @@ export const CANDIDATE_PRICING = {
     },
     weekly: {
       id: "weekly" as CandidatePlanId,
-      name: "Weekly Sprint",
-      price: 6.99,
+      name: "Weekly",
+      price: 3.99,
       interval: "week" as const,
       billingType: "subscription" as const,
-      billingTerms: "$6.99 billed weekly • Auto-renews • Cancel anytime",
-      badge: "Sprint Search",
+      billingTerms: "$3.99 billed weekly • Auto-renews • Cancel anytime",
+      badge: "Flexible",
       isPopular: false,
       description: "Ideal for active applicants conducting a fast job search sprint.",
       features: [
@@ -293,7 +295,7 @@ export const CANDIDATE_PRICING = {
       billingTerms: "$29.99 one-time payment • Never renews • Perpetual access",
       badge: "Best Value",
       isPopular: false,
-      description: "Pay once (equals just 3 months of Pro) and unlock lifetime remote career access forever.",
+      description: "Pay once (about 3 months of Monthly Pro) and unlock lifetime remote career access forever.",
       features: [
         "Perpetual access to all current and future features",
         "Direct ATS Application Links unlocked permanently",

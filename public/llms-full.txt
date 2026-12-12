@@ -36,9 +36,9 @@ Every job listing page on Remote Work Daily provides Google-compliant Schema.org
 
 ## 4. Pricing & Monetization
 - Candidates / Job Seekers (CareerHound Model):
-  - Weekly Sprint: $6.99/week (Auto-renew, cancel anytime)
-  - Monthly Pro: $17.99/month (Most popular, 60-day interview guarantee)
-  - Lifetime Access: $49.99 one-time (Perpetual access, 7-day money-back refund guarantee)
+  - Weekly: $3.99/week (Auto-renew, cancel anytime)
+  - Monthly Pro: $9.99/month (Most popular, 60-day interview guarantee)
+  - Lifetime Access: $29.99 one-time (Perpetual access, 7-day money-back refund guarantee)
 - Employers: Transparent base fee of $249 for a 30-day verified listing. Optional add-ons:
   - Sticky pin to the top of the directory: +$89
   - Coral highlight badge: +$49

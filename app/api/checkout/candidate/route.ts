@@ -10,7 +10,7 @@ import { saveSubscriber } from "@/lib/subscribers-repository";
 
 const CandidateCheckoutSchema = z.object({
   email: z.string().email("A valid email is required for early alerts"),
-  planId: z.enum(["starter", "weekly", "monthly", "lifetime", "pro_monthly", "pro_quarterly"]).optional().default("starter"),
+  planId: z.enum(["starter", "weekly", "monthly", "lifetime", "pro_monthly", "pro_quarterly"]).optional().default("monthly"),
   ml_visitor_id: z.string().optional(),
   ml_session_id: z.string().optional(),
 });

@@ -87,7 +87,7 @@ export function GatedApplyAction({
 
   // Freemium value proof:
   // Visitors get 3 FREE direct company ATS applies per day on standard (>6h) roles so they can experience
-  // real direct career portal links before paying. Early Access (<6h) roles and instant tasks require Pro / $2.99 Pass.
+  // real direct career portal links before paying. Early Access (<6h) roles and instant tasks require Pro (from $3.99/week).
   const alreadyUnlockedFree = freeAppliedIds.includes(jobId);
   const freeAppliesRemaining = Math.max(0, DAILY_FREE_APPLY_LIMIT - freeAppliedIds.length);
   const canApplyFree = !hasActiveSubscription && !isEarlyAccess && !isTask && (alreadyUnlockedFree || freeAppliesRemaining > 0);
@@ -185,7 +185,7 @@ export function GatedApplyAction({
               data-ml-goal="pricing_cta"
               className="font-extrabold text-[#FF4742] hover:underline"
             >
-              Get 7-Day Pass for $2.99 (no auto-renew) →
+              Go Pro from $3.99/week →
             </button>
           </div>
         )}
@@ -196,10 +196,10 @@ export function GatedApplyAction({
   // 2. STATE: LOCKED (Early Access <6h, Task/Bounty, or Free Daily Limit Reached)
   // Direct 1-click upgrade modal (never blocks mobile/FB in-app browsers behind a Clerk OAuth wall!)
   const unlockLabel = isEarlyAccess
-    ? "Unlock Early Access ($2.99)"
+    ? "Unlock Early Access (From $3.99/wk)"
     : isTask
-    ? "Unlock Instant Task ($2.99)"
-    : "Unlock Unlimited Applies ($2.99)";
+    ? "Unlock Instant Task (From $3.99/wk)"
+    : "Unlock Unlimited Applies (From $3.99/wk)";
 
   if (variant === "header") {
     return (
@@ -256,7 +256,7 @@ export function GatedApplyAction({
         <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-md mx-auto mt-1.5">
           {isEarlyAccess
             ? "This role just went live on the company's private ATS board. Unlock it now while applicant count is still under 15—plus get direct HR emails & AI resume tailoring."
-            : "Try full access for 7 days for just $2.99 one-time—no subscription trap, no auto-renewal, instant Apple Pay / Google Pay / card unlock."}
+            : "Unlock full access from $3.99/week (cancel anytime) or $29.99 one-time lifetime—instant Apple Pay / Google Pay / card unlock."}
         </p>
       </div>
 
@@ -268,7 +268,7 @@ export function GatedApplyAction({
           className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 sm:px-8 py-3.5 rounded-xl text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-xl shadow-red-500/25 active:scale-95 transition-all text-center"
         >
           <Zap className="w-4 h-4 fill-current shrink-0" />
-          <span>Get 7-Day Full Access — $2.99 One-Time</span>
+          <span>Get Full Access — From $3.99/week</span>
         </button>
 
         {!isSignedIn && (
@@ -292,7 +292,7 @@ export function GatedApplyAction({
       <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-neutral-500 dark:text-neutral-400 font-medium pt-1">
         <span className="flex items-center gap-1">
           <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          <span>No Auto-Renewal on $2.99 Pass</span>
+          <span>Cancel Subscriptions Anytime</span>
         </span>
         <span className="flex items-center gap-1">
           <CheckCircle2 className="w-4 h-4 text-emerald-500" />

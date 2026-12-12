@@ -83,7 +83,7 @@ test("Pricing Money Page (/pricing): Validates metadata, canonical, FAQ schema, 
 
   assert.ok(content.includes("/pricing"), "must declare canonical URL for /pricing");
   assert.ok(content.includes("FAQPage"), "must contain Schema.org FAQPage or structured pricing data");
-  assert.ok(content.includes("2.99") || content.includes("$2.99"), "must disclose $2.99 7-day starter pass");
+  assert.ok(content.includes("3.99") || content.includes("$3.99"), "must disclose $3.99 weekly plan");
   assert.ok(!content.includes("$249"), "must not promote $249 employer listing fee");
   assert.ok(content.includes("7-Day") || content.includes("Guarantee"), "must mention money-back guarantee");
 });

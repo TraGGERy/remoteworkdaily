@@ -387,7 +387,7 @@ export default function AboutPage() {
                 href="/pro"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#FF4742] hover:bg-[#e03a35] text-white font-bold text-sm shadow-lg transition-all"
               >
-                <span>⚡ Get Pro Early Access ($6.99/wk)</span>
+                <span>⚡ Get Pro Early Access (From $3.99/week)</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
               <Link
@@ -406,7 +406,7 @@ export default function AboutPage() {
                 href="/pro"
                 className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-neutral-800 hover:bg-neutral-700 text-white font-semibold text-sm border border-neutral-700 transition-all"
               >
-                <span>7-Day Starter Pass ($2.99)</span>
+                <span>View Plans ($3.99/wk • $9.99/mo • $29.99 Lifetime)</span>
               </Link>
             </div>
           </div>

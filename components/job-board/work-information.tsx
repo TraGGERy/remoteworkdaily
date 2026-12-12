@@ -107,7 +107,7 @@ export function WorkInformation({
               className="w-full py-3 px-4 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
               <Lock className="w-4 h-4" />
-              <span>Unlock Direct ATS Application (From $6.99/wk)</span>
+              <span>Unlock Direct ATS Application (From $3.99/week)</span>
             </button>
 
             <div className="flex items-center justify-center gap-3 text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">

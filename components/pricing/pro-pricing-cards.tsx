@@ -7,7 +7,7 @@ import { useSubscription } from "@/components/auth/subscription-context";
 
 export function ProPricingCards() {
   const { openUpgradeModal, userEmail, hasActiveSubscription, subscriptionPlan } = useSubscription();
-  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("starter");
+  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("monthly");
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -28,21 +28,21 @@ export function ProPricingCards() {
 
   const plans = [
     {
-      id: "starter" as CandidatePlanId,
-      name: "7-Day Starter Pass",
-      price: "$2.99",
-      period: "one-time",
-      billing: "$2.99 one-time · Zero auto-renewal · Full 7-day access",
-      badge: "Risk-Free Starter",
+      id: "weekly" as CandidatePlanId,
+      name: CANDIDATE_PRICING.plans.weekly.name,
+      price: `$${CANDIDATE_PRICING.plans.weekly.price}`,
+      period: "/ week",
+      billing: CANDIDATE_PRICING.plans.weekly.billingTerms,
+      badge: "Flexible",
       highlighted: false,
-      cta: "Get 7-Day Pass ($2.99)",
-      description: "Save vs. $6.99/wk recurring — try Early Access, direct ATS links, and verified HR contacts for 7 days with zero subscription commitment.",
+      cta: `Get Weekly ($${CANDIDATE_PRICING.plans.weekly.price}/wk)`,
+      description: "Perfect for a focused job-search sprint — Early Access, direct ATS links, and verified HR contacts, billed weekly.",
       features: [
         "🔥 6-Hour Early Access to new roles",
         "Unlimited Direct ATS Application Links",
         "📬 Unlocked Verified HR Contact Emails",
         "✨ AI Job Match Score & Tailor Preview",
-        "💳 One-time $2.99 — never auto-renews",
+        "💳 Billed weekly — cancel anytime",
       ],
     },
     {

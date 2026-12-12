@@ -147,12 +147,12 @@ const SENIORITY_LEVELS = [
 export const ONBOARDING_PLANS = [
   {
     id: "weekly" as const,
-    name: "Weekly Sprint",
-    price: "$6.99",
+    name: "Weekly",
+    price: "$3.99",
     period: "/week",
-    dailyPrice: "~$0.99 / day",
-    billingDesc: "$6.99 billed weekly • Cancel anytime",
-    badge: "Sprint Search",
+    dailyPrice: "~$0.57 / day",
+    billingDesc: "$3.99 billed weekly • Auto-renews • Cancel anytime",
+    badge: "Flexible",
     isPopular: false,
     description: "Ideal for active job seekers conducting a fast, focused 1-2 week application sprint.",
     features: [
@@ -1152,7 +1152,7 @@ export function MultiStepOnboarding() {
                     <span>
                       Unlock {matchCount} Matching Roles —{" "}
                       {selectedPlan === "weekly"
-                        ? "$6.99/week (~$0.99/day)"
+                        ? "$3.99/week (~$0.57/day)"
                         : selectedPlan === "monthly"
                         ? "$9.99/month (~$0.33/day)"
                         : "$29.99 (One-Time)"}
@@ -1229,7 +1229,7 @@ export function MultiStepOnboarding() {
                       ? "Preparing Checkout..."
                       : `Continue to Checkout (${
                           pendingPlan === "weekly"
-                            ? "$6.99"
+                            ? "$3.99"
                             : pendingPlan === "monthly"
                             ? "$9.99"
                             : "$29.99"

@@ -15,7 +15,7 @@
 - [Homepage & Directory](https://remoteworkdaily.com/): Real-time searchable directory of jobs posted on company websites with live filters for role, salary minimum, tags, and location.
 - [About Us & Zero Ghost Jobs Methodology](https://remoteworkdaily.com/about): Our mission, E-E-A-T editorial standards, 4-stage ATS verification pipeline, and strict 60-day automatic deletion policy.
 - [Features & Verification Architecture](https://remoteworkdaily.com/features): Deep dive into our 4-stage job harvesting, SHA-256 deduplication, AI CV tailor, and 60-day auto-expiry pipeline.
-- [Pricing & Subscription Plans](https://remoteworkdaily.com/pricing): Transparent pricing tiers for candidates (Free, Weekly Sprint $6.99/wk, Quarterly Pass $14.99/mo) and employers ($249 flat).
+- [Pricing & Subscription Plans](https://remoteworkdaily.com/pricing): Transparent pricing tiers for candidates (Free, Weekly $3.99/wk, Monthly Pro $9.99/mo, Lifetime $29.99 one-time) and employers ($249 flat).
 - [Pro 6-Hour Early Access](https://remoteworkdaily.com/pro): Subscription pass providing 6-hour early alerts to company ATS portals before LinkedIn aggregators.
 - [Post a Remote Job](https://remoteworkdaily.com/hire-remotely): Self-serve employer checkout portal with dual payment rails (Stripe Credit Card & Plaid ACH bank payments).
 - [AI CV & Cover Letter Studio](https://remoteworkdaily.com/tools/cv-tailor): AI-powered resume and cover letter adaptation tuned for ATS keyword screening.

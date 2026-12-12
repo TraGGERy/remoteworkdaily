@@ -400,9 +400,9 @@ export default function DashboardPage() {
 
   const planNameFormatted =
     subscriptionPlan === "starter"
-      ? "7-Day Starter Pass ($2.99 one-time)"
+      ? "7-Day Starter Pass (legacy, one-time)"
       : subscriptionPlan === "weekly"
-      ? "Weekly Sprint ($6.99/week)"
+      ? "Weekly ($3.99/week)"
       : subscriptionPlan === "lifetime"
       ? "Lifetime All-Access ($29.99 one-time)"
       : subscriptionPlan === "monthly"
@@ -454,7 +454,7 @@ export default function DashboardPage() {
               Keep your 6-hour early access &amp; HR emails running
             </h2>
             <p className="text-xs text-neutral-600 dark:text-neutral-400">
-              Your $2.99 pass will never auto-renew. Upgrade anytime to Monthly Pro ($9.99/mo) or Lifetime Access ($29.99 one-time).
+              Your legacy 7-Day Starter Pass will not renew. Continue anytime with Weekly ($3.99/wk), Monthly Pro ($9.99/mo), or Lifetime Access ($29.99 one-time).
             </p>
           </div>
           <button
@@ -979,7 +979,7 @@ export default function DashboardPage() {
                   className="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
                 >
                   <Zap className="w-4 h-4" />
-                  <span>Upgrade to Direct ATS Pass (From $6.99/wk)</span>
+                  <span>Upgrade to Direct ATS Pass (From $3.99/week)</span>
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
@@ -1130,7 +1130,7 @@ export default function DashboardPage() {
                   className="px-5 py-3 rounded-xl text-xs sm:text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-2 shrink-0"
                 >
                   <Zap className="w-4 h-4" />
-                  <span>Upgrade to Direct ATS Pass (From $6.99/wk)</span>
+                  <span>Upgrade to Direct ATS Pass (From $3.99/week)</span>
                 </button>
               ) : (
                 <div className="flex flex-wrap items-center gap-2 shrink-0">

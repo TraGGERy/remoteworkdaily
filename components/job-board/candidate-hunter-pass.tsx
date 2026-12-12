@@ -6,7 +6,7 @@ import { useSubscription } from "@/components/auth/subscription-context";
 
 /**
  * Slim, high-craft candidate value bar.
- * Keeps job listings visible above the fold while surfacing the low-friction $2.99 one-time pass.
+ * Keeps job listings visible above the fold while surfacing the low-friction $3.99/week plan.
  */
 export function CandidateHunterPass() {
   const { openUpgradeModal, hasActiveSubscription } = useSubscription();
@@ -43,7 +43,7 @@ export function CandidateHunterPass() {
             </p>
             <p className="text-[11px] text-neutral-400 flex items-center gap-1.5 mt-0.5">
               <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-              <span>$2.99 one-time 7-day pass · Zero auto-renewal · 7-day 1-click refund</span>
+              <span>From $3.99/week · Cancel anytime · 7-day 1-click refund</span>
             </p>
           </div>
         </div>
@@ -58,7 +58,7 @@ export function CandidateHunterPass() {
           data-ml-goal-location="hunter_pass_banner"
           className="shrink-0 inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white transition-all active:scale-95"
         >
-          <span>7-Day Pass ($2.99)</span>
+          <span>Go Pro (From $3.99/wk)</span>
           <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
         </button>
 

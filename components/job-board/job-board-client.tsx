@@ -3,6 +3,7 @@
 import React, { useState, useMemo, useTransition, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Job, FilterState } from "@/lib/types";
+import { ROLE_CATEGORIES } from "@/lib/constants";
 import { filterJobs } from "@/lib/filter-jobs";
 import { SuggestedFilters } from "./suggested-filters";
 import { FilterBar } from "./filter-bar";
@@ -272,14 +273,124 @@ export function JobBoardClient({
         totalResults={displayedTotalResults}
       />
 
-      {/* Job Table Listings (Directly below filter bar for a clean, CareerHound-simple layout) */}
-      <JobTable
-        jobs={filteredJobs}
-        onTagClick={handleTagClick}
-        onResetFilters={handleResetFilters}
-        onRefreshJobs={handleRefreshJobs}
-        isSyncing={isSyncing}
-      />
+      {/* CareerHound-Style Two-Column Body: Left Filter Card + Right Results Column */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 pt-3 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-6 items-start">
+          {/* Left Filter Sidebar Card (Desktop) */}
+          <aside className="hidden lg:block sticky top-20 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-neutral-900 dark:text-white">Filters</h2>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="text-xs font-semibold text-[#FF4742] hover:underline"
+              >
+                Reset
+              </button>
+            </div>
+
+            {/* Category */}
+            <div className="space-y-1.5">
+              <label htmlFor="sidebar-category" className="block text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                Category
+              </label>
+              <select
+                id="sidebar-category"
+                value={filters.category}
+                onChange={(e) => updateFilters({ category: e.target.value })}
+                className="w-full h-10 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-sm text-neutral-800 dark:text-neutral-200 focus:outline-none focus:border-[#FF4742]"
+              >
+                {ROLE_CATEGORIES.map((cat) => (
+                  <option key={cat.id} value={cat.tag}>
+                    {cat.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Country / Location */}
+            <div className="space-y-1.5">
+              <label htmlFor="sidebar-location" className="block text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                Country / Location
+              </label>
+              <input
+                id="sidebar-location"
+                type="text"
+                value={filters.location}
+                onChange={(e) => updateFilters({ location: e.target.value })}
+                placeholder="Country or Worldwide..."
+                className="w-full h-10 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-sm text-neutral-800 dark:text-neutral-200 placeholder:text-neutral-400 focus:outline-none focus:border-[#FF4742]"
+              />
+            </div>
+
+            {/* Remote / Workplace */}
+            <div className="space-y-1.5">
+              <label htmlFor="sidebar-workplace" className="block text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                Remote
+              </label>
+              <select
+                id="sidebar-workplace"
+                value={filters.workplaceType || "all"}
+                onChange={(e) => updateFilters({ workplaceType: e.target.value as FilterState["workplaceType"] })}
+                className="w-full h-10 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-sm text-neutral-800 dark:text-neutral-200 focus:outline-none focus:border-[#FF4742]"
+              >
+                <option value="all">All Workplaces</option>
+                <option value="remote">Remote Only</option>
+                <option value="hybrid">Hybrid</option>
+                <option value="on-site">On-Site</option>
+              </select>
+            </div>
+
+            {/* Salary */}
+            <div className="space-y-1.5">
+              <label htmlFor="sidebar-salary" className="block text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                Salary
+              </label>
+              <select
+                id="sidebar-salary"
+                value={String(filters.minSalary || 0)}
+                onChange={(e) => updateFilters({ minSalary: Number(e.target.value) })}
+                className="w-full h-10 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-sm text-neutral-800 dark:text-neutral-200 focus:outline-none focus:border-[#FF4742]"
+              >
+                <option value="0">Any Salary</option>
+                <option value="50000">$50,000+ / yr</option>
+                <option value="80000">$80,000+ / yr</option>
+                <option value="100000">$100,000+ / yr</option>
+                <option value="150000">$150,000+ / yr</option>
+              </select>
+            </div>
+
+            {/* Posted Date */}
+            <div className="space-y-1.5">
+              <label htmlFor="sidebar-date" className="block text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                Date
+              </label>
+              <select
+                id="sidebar-date"
+                value={filters.freshness || "all"}
+                onChange={(e) => updateFilters({ freshness: e.target.value as FilterState["freshness"] })}
+                className="w-full h-10 px-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-950 text-sm text-neutral-800 dark:text-neutral-200 focus:outline-none focus:border-[#FF4742]"
+              >
+                <option value="all">Any Time</option>
+                <option value="24h">Last 24 hours</option>
+                <option value="7d">Last 7 days</option>
+                <option value="30d">Last 30 days</option>
+              </select>
+            </div>
+          </aside>
+
+          {/* Right Results Column */}
+          <div className="min-w-0">
+            <JobTable
+              jobs={filteredJobs}
+              onTagClick={handleTagClick}
+              onResetFilters={handleResetFilters}
+              onRefreshJobs={handleRefreshJobs}
+              isSyncing={isSyncing}
+            />
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

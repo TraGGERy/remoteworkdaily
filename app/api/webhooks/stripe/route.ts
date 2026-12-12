@@ -176,7 +176,7 @@ export async function POST(req: Request) {
       const planIdVal = metadata.planId || "starter";
       const planBadge =
         planIdVal === "starter"
-          ? "7-Day Starter ($2.99)"
+          ? "7-Day Starter (legacy, $2.99)"
           : planIdVal === "lifetime"
           ? "Lifetime ($29.99)"
           : planIdVal === "monthly"

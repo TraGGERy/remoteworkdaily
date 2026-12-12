@@ -262,7 +262,7 @@ export function UnifiedPricingHub() {
               Candidate Plan Comparison Matrix
             </h3>
             <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-              Complete feature breakdown across Free Preview, Weekly Sprint, Monthly Pro, and Lifetime Access.
+              Complete feature breakdown across Free Preview, Weekly, Monthly Pro, and Lifetime Access.
             </p>
           </div>
 
@@ -278,19 +278,19 @@ export function UnifiedPricingHub() {
                     <div className="text-[11px] font-normal text-neutral-400">$0</div>
                   </th>
                   <th className="py-4 px-3 sm:px-4 font-bold text-neutral-700 dark:text-neutral-300 text-center">
-                    <div>Weekly Sprint</div>
-                    <div className="text-[11px] font-normal text-[#FF4742]">$6.99/wk</div>
+                    <div>Weekly</div>
+                    <div className="text-[11px] font-normal text-[#FF4742]">$3.99/wk</div>
                   </th>
                   <th className="py-4 px-3 sm:px-4 font-black text-neutral-900 dark:text-white text-center bg-rose-50/70 dark:bg-rose-950/20 border-x border-rose-200 dark:border-rose-900/60">
                     <div className="text-[#FF4742]">Monthly Pro</div>
-                    <div className="text-[11px] font-bold text-neutral-600 dark:text-neutral-400">$17.99/mo</div>
+                    <div className="text-[11px] font-bold text-neutral-600 dark:text-neutral-400">$9.99/mo</div>
                     <span className="inline-block mt-0.5 text-[9px] uppercase tracking-wider font-extrabold bg-[#FF4742] text-white px-2 py-0.2 rounded-full">
                       Popular
                     </span>
                   </th>
                   <th className="py-4 px-3 sm:px-4 font-bold text-neutral-700 dark:text-neutral-300 text-center">
                     <div>Lifetime Access</div>
-                    <div className="text-[11px] font-normal text-amber-600 dark:text-amber-400">$49.99 once</div>
+                    <div className="text-[11px] font-normal text-amber-600 dark:text-amber-400">$29.99 once</div>
                   </th>
                 </tr>
               </thead>

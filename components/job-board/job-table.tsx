@@ -101,7 +101,7 @@ export function JobTable({
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 py-4">
+    <div className="w-full py-1">
       {/* Top Table Summary Bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 text-xs text-neutral-500 dark:text-neutral-400 font-semibold px-1">
         <div className="flex items-center gap-2">
@@ -200,7 +200,7 @@ export function JobTable({
                   <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-xl leading-relaxed">
                     {isTasksFiltered
                       ? "Skip waiting weeks for resume callbacks. Get instant access to direct creator briefs, usability tests, AI evaluation tasks, and open-source bounties."
-                      : "Skip the 500+ applicant LinkedIn pile. Try full access for 7 days for $2.99 one-time—no auto-renewal, direct ATS portals, and verified hiring manager emails."}
+                      : "Skip the 500+ applicant LinkedIn pile. Unlock full access from $3.99/week (cancel anytime)—direct ATS portals and verified hiring manager emails."}
                   </p>
                 </div>
 
@@ -213,7 +213,7 @@ export function JobTable({
                     className="w-full sm:w-auto px-4 sm:px-7 py-3.5 sm:py-4 rounded-2xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-xl shadow-red-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 text-center"
                   >
                     <Zap className="w-4 h-4 fill-current shrink-0" />
-                    <span>Unlock 7-Day Pass ($2.99 One-Time)</span>
+                    <span>Unlock Pro (From $3.99/week)</span>
                     <ArrowRight className="w-4 h-4 shrink-0" />
                   </button>
                   <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium">
@@ -229,15 +229,15 @@ export function JobTable({
                   className="p-3.5 rounded-2xl border-2 border-amber-400/80 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/20 cursor-pointer hover:border-amber-500 transition-all text-left relative"
                 >
                   <span className="absolute -top-2.5 right-3 px-2 py-0.5 rounded-full bg-amber-500 text-[9px] font-black uppercase text-white">
-                    No Auto-Renew
+                    Flexible
                   </span>
-                  <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 block">7-Day Starter Pass</span>
+                  <span className="text-[10px] font-black uppercase text-amber-800 dark:text-amber-300 block">Weekly</span>
                   <div className="mt-1">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$2.99</span>
-                    <span className="text-xs text-neutral-500"> one-time</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">$3.99</span>
+                    <span className="text-xs text-neutral-500">/week</span>
                   </div>
                   <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-1">
-                    Full 7-day access. Never renews automatically.
+                    Billed weekly. Cancel anytime.
                   </p>
                 </div>
 
@@ -304,7 +304,7 @@ export function JobTable({
                     data-ml-goal-location="job_table_overlay_btn"
                     className="w-full py-3 px-4 rounded-xl text-xs font-black bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/25 active:scale-95 transition-all"
                   >
-                    {isTasksFiltered ? "Unlock 8,500+ Tasks & Gigs" : "Unlock Feed ($2.99 7-Day Pass)"}
+                    {isTasksFiltered ? "Unlock 8,500+ Tasks & Gigs" : "Unlock Feed (From $3.99/wk)"}
                   </button>
                 </div>
               </div>

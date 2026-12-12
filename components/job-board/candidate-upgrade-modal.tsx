@@ -15,7 +15,7 @@ export function CandidateUpgradeModal() {
   } = useSubscription();
 
   const [email, setEmail] = useState("");
-  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("starter");
+  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("monthly");
   const [isProcessing, setIsProcessing] = useState(false);
   const [purchased, setPurchased] = useState(false);
 
@@ -39,7 +39,7 @@ export function CandidateUpgradeModal() {
 
   if (!isUpgradeModalOpen) return null;
 
-  const activePlanDetails = CANDIDATE_PRICING.plans[selectedPlan] || CANDIDATE_PRICING.plans.starter;
+  const activePlanDetails = CANDIDATE_PRICING.plans[selectedPlan] || CANDIDATE_PRICING.plans.monthly;
 
   const handleClose = () => {
     setPurchased(false);
@@ -212,27 +212,27 @@ export function CandidateUpgradeModal() {
                 Select Your Plan:
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {/* 7-Day Starter Tier (One-Time, Zero Auto-Renew) */}
+                {/* Weekly Tier (Auto-Renews, Cancel Anytime) */}
                 <button
                   type="button"
                   data-ml-goal="pricing_cta"
-                  data-ml-goal-plan="starter"
-                  onClick={() => setSelectedPlan("starter")}
+                  data-ml-goal-plan="weekly"
+                  onClick={() => setSelectedPlan("weekly")}
                   className={`relative p-3 rounded-2xl border text-left transition-all ${
-                    selectedPlan === "starter"
+                    selectedPlan === "weekly"
                       ? "border-[#FF4742] bg-red-50/40 dark:bg-red-950/20 shadow-md ring-2 ring-[#FF4742]/30"
                       : "border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-800/50 hover:border-neutral-300 dark:hover:border-neutral-700"
                   }`}
                 >
                   <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60">
-                    No Auto-Renew
+                    Flexible
                   </span>
                   <div className="mt-2">
-                    <span className="text-xl font-black text-neutral-900 dark:text-white">$2.99</span>
-                    <span className="text-xs text-neutral-500"> / 7 days</span>
+                    <span className="text-xl font-black text-neutral-900 dark:text-white">${CANDIDATE_PRICING.plans.weekly.price}</span>
+                    <span className="text-xs text-neutral-500">/week</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 leading-tight">
-                    One-time pass. Never renews. Risk-free trial.
+                    Billed weekly. Cancel anytime in 1 click.
                   </p>
                 </button>
 
@@ -280,7 +280,7 @@ export function CandidateUpgradeModal() {
                     <span className="text-xs text-neutral-500"> one-time</span>
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1 leading-tight">
-                    Equals 3 months. Lifetime access forever.
+                    Pay once. Never renews. Lifetime access.
                   </p>
                 </button>
               </div>
@@ -336,8 +336,6 @@ export function CandidateUpgradeModal() {
                 <span>
                   {isProcessing
                     ? "Redirecting to secure checkout..."
-                    : selectedPlan === "starter"
-                    ? `Unlock 7-Day Full Access — $${activePlanDetails.price} One-Time`
                     : selectedPlan === "lifetime"
                     ? `Get Lifetime Access ($${activePlanDetails.price})`
                     : `Subscribe to ${activePlanDetails.name} ($${activePlanDetails.price}/${activePlanDetails.interval})`}

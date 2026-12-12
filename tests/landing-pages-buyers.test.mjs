@@ -56,7 +56,7 @@ test("Landing Page Buyers: /pro candidate landing page has complete value pillar
   );
   assert.ok(content.includes('"@type": "FAQPage"'), "must include FAQPage schema");
   assert.ok(content.includes('"@type": "Product"'), "must include Product schema");
-  assert.ok(content.includes('"2.99"'), "schema must include starter pass $2.99");
+  assert.ok(content.includes('"3.99"'), "schema must include weekly tier $3.99");
   assert.ok(content.includes('"9.99"'), "schema must include monthly tier $9.99");
   assert.ok(content.includes('"29.99"'), "schema must include lifetime tier $29.99");
 });
@@ -86,13 +86,13 @@ test("Landing Page Buyers: Navigation, hero, and sitemap focus 100% on remote jo
 test("Landing Page Buyers: Candidate pricing is synchronized across constants and pricing card displays", () => {
   const constantsPath = path.resolve("lib/constants.ts");
   const constantsContent = fs.readFileSync(constantsPath, "utf-8");
-  assert.ok(constantsContent.includes("price: 2.99"), "constants must have starter pass $2.99");
+  assert.ok(constantsContent.includes("price: 3.99"), "constants must have weekly plan $3.99");
   assert.ok(constantsContent.includes("price: 9.99"), "constants must have monthly plan $9.99");
   assert.ok(constantsContent.includes("price: 29.99"), "constants must have lifetime plan $29.99");
 
   const cardsPath = path.resolve("components/pricing/pro-pricing-cards.tsx");
   const cardsContent = fs.readFileSync(cardsPath, "utf-8");
-  assert.ok(cardsContent.includes("2.99"), "cards must display $2.99");
+  assert.ok(cardsContent.includes("3.99") || cardsContent.includes("CANDIDATE_PRICING.plans.weekly.price"), "cards must display weekly price $3.99");
   assert.ok(cardsContent.includes("9.99"), "cards must display $9.99");
   assert.ok(cardsContent.includes("29.99"), "cards must display $29.99");
 });

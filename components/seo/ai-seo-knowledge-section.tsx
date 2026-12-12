@@ -89,7 +89,7 @@ export function AiSeoKnowledgeSection() {
             <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
               Every job seeker gets <strong>3 free direct company-portal applies per day</strong>—no credit card required. For unlimited applies, 6-hour early access, and AI CV tailoring, try our{" "}
               <Link href="/pro" className="text-[#FF4742] underline hover:text-[#e03a35]">
-                $2.99 7-Day Starter Pass (one-time, zero auto-renewal)
+                $3.99/week Weekly (auto-renews, cancel anytime)
               </Link>
               , Monthly Pro ($9.99/mo), or Lifetime Access ($29.99 once).
             </p>

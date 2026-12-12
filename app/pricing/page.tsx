@@ -17,14 +17,14 @@ const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com
 export const metadata: Metadata = {
   title: "Pricing & Plans — Candidate Early Access & Direct ATS Pass | Remote Work Daily",
   description:
-    "Simple, transparent pricing for remote job seekers. Try 3 free direct applies daily or unlock 6-hour early access and verified HR emails with our $2.99 7-day one-time pass.",
+    "Simple, transparent pricing for remote job seekers. Try 3 free direct applies daily or unlock 6-hour early access and verified HR emails with plans from $3.99/week.",
   alternates: {
     canonical: `${SITE_URL}/pricing`,
   },
   openGraph: {
     title: "Pricing & Plans — Candidate Early Access Pass | Remote Work Daily",
     description:
-      "Simple, transparent pricing for remote job seekers. Unlock 6-hour early access, unlimited direct ATS links, and verified HR emails starting at $2.99 one-time.",
+      "Simple, transparent pricing for remote job seekers. Unlock 6-hour early access, unlimited direct ATS links, and verified HR emails from $3.99/week.",
     url: `${SITE_URL}/pricing`,
     siteName: "Remote Work Daily",
     type: "website",
@@ -33,15 +33,15 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Pricing & Plans — Remote Work Daily",
     description:
-      "Unlock 6-hour early access, direct company ATS links, and verified HR emails from $2.99 one-time (no auto-renew).",
+      "Unlock 6-hour early access, direct company ATS links, and verified HR emails from $3.99/week.",
   },
 };
 
 const FAQ_ITEMS = [
   {
-    question: "How does the $2.99 7-Day Starter Pass work?",
+    question: "What plans are available?",
     answer:
-      "It is a single one-time payment of $2.99 for 7 full days of Pro access—including 6-hour early access, unlimited direct ATS links, verified HR emails, and AI resume tailoring. It never auto-renews.",
+      "Weekly is $3.99/week and Monthly Pro is $9.99/month—both auto-renew and can be canceled anytime. Lifetime Access is a single $29.99 payment that never renews. Every plan includes 6-hour early access, unlimited direct ATS links, verified HR emails, and AI resume tailoring.",
   },
   {
     question: "Can I try Remote Work Daily for free first?",
@@ -80,7 +80,7 @@ export default function PricingPage() {
         url: `${SITE_URL}/pricing`,
         name: "Pricing & Plans — Remote Work Daily",
         description:
-          "Transparent pricing for remote job seekers. Unlock 6-hour early access and direct company ATS links starting at $2.99 one-time.",
+          "Transparent pricing for remote job seekers. Unlock 6-hour early access and direct company ATS links from $3.99/week.",
         breadcrumb: {
           "@type": "BreadcrumbList",
           itemListElement: [
@@ -99,19 +99,19 @@ export default function PricingPage() {
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "USD",
-          lowPrice: "2.99",
+          lowPrice: "3.99",
           highPrice: "29.99",
           offerCount: 3,
           offers: [
             {
               "@type": "Offer",
-              name: "7-Day Starter Pass",
-              price: "2.99",
+              name: "Weekly",
+              price: "3.99",
               priceCurrency: "USD",
               availability: "https://schema.org/InStock",
               url: `${SITE_URL}/pricing#candidate-pricing`,
               priceValidUntil: "2027-12-31",
-              description: "One-time $2.99 payment for 7 days of full Pro access. Zero auto-renewal.",
+              description: "$3.99 billed weekly. Auto-renews, cancel anytime.",
             },
             {
               "@type": "Offer",
@@ -169,7 +169,7 @@ export default function PricingPage() {
             </h1>
 
             <p className="mt-4 text-base sm:text-lg text-neutral-600 dark:text-neutral-400 leading-relaxed max-w-2xl mx-auto">
-              Start with our <strong>$2.99 7-day one-time pass</strong> (zero auto-renewal) or go Monthly / Lifetime. Every plan is backed by our 7-day 100% money-back guarantee.
+              Go <strong>Weekly at $3.99/week</strong> or <strong>Monthly Pro at $9.99/month</strong> (cancel anytime), or pay once for <strong>$29.99 Lifetime</strong>. Every plan is backed by our 7-day 100% money-back guarantee.
             </p>
           </div>
 
@@ -206,7 +206,7 @@ export default function PricingPage() {
                   <tr>
                     <td className="py-4 px-5 font-bold text-neutral-800 dark:text-neutral-200">Entry Price</td>
                     <td className="py-4 px-4 font-black text-neutral-900 dark:text-white bg-rose-50/30 dark:bg-rose-950/10 border-x border-rose-200 dark:border-rose-900/60">
-                      $2.99 one-time (7 days) · $9.99/mo · $29.99 lifetime
+                      $3.99/wk · $9.99/mo · $29.99 lifetime
                     </td>
                     <td className="py-4 px-4 text-neutral-600 dark:text-neutral-400">$39.99 / mo recurring</td>
                     <td className="py-4 px-4 text-neutral-600 dark:text-neutral-400">Free (flooded with ghost jobs)</td>
@@ -276,7 +276,7 @@ export default function PricingPage() {
                 Ready to Beat the 500-Applicant Crowd?
               </h3>
               <p className="text-xs sm:text-sm text-neutral-300 mb-8 leading-relaxed">
-                Unlock 6-hour early access, direct company career portals, and verified HR contact emails for just $2.99 one-time—no auto-renewal.
+                Unlock 6-hour early access, direct company career portals, and verified HR contact emails from just $3.99/week.
               </p>
 
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -285,7 +285,7 @@ export default function PricingPage() {
                   className="w-full sm:w-auto py-3.5 px-6 rounded-xl font-bold text-xs sm:text-sm bg-[#FF4742] hover:bg-[#e03a35] text-white flex items-center justify-center gap-2 transition-all active:scale-95 shadow-lg shadow-rose-500/20"
                 >
                   <Zap className="w-4 h-4 fill-current" />
-                  <span>Get 7-Day Starter Pass ($2.99)</span>
+                  <span>See Plans (From $3.99/week)</span>
                 </a>
                 <Link
                   href="/"
@@ -308,7 +308,7 @@ export default function PricingPage() {
                 <span>•</span>
                 <span className="flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5 text-amber-400" />
-                  Zero Auto-Renewal on Starter Pass
+                  Cancel Subscriptions Anytime
                 </span>
               </div>
             </div>

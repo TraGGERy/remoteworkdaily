@@ -720,8 +720,8 @@ test("Candidate Upgrade Modal & Settings Integration: SiteChrome mounts modal an
 
   const dashboardSrc = fs.readFileSync(path.resolve("app/dashboard/page.tsx"), "utf-8");
   assert.ok(
-    dashboardSrc.includes("Upgrade to Direct ATS Pass (From $6.99/wk)"),
-    "Dashboard must render 'Upgrade to Direct ATS Pass (From $6.99/wk)' button"
+    dashboardSrc.includes("Upgrade to Direct ATS Pass (From $3.99/week)"),
+    "Dashboard must render 'Upgrade to Direct ATS Pass (From $3.99/week)' button"
   );
   assert.ok(
     dashboardSrc.includes('Direct ATS Pass & Plan'),

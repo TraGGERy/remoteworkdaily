@@ -44,7 +44,7 @@ export function CandidateHero() {
             href="#pricing"
             className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-[#FF4742] hover:bg-[#e03a35] text-white font-bold text-base shadow-lg hover:shadow-xl hover:shadow-red-500/20 active:scale-95 transition-all flex items-center justify-center gap-2"
           >
-            <span>Unlock $2.99 7-Day Starter Pass (No Auto-Renew)</span>
+            <span>Unlock Pro (From $3.99/week)</span>
             <ArrowRight className="w-4 h-4" />
           </a>
           <Link
@@ -56,7 +56,7 @@ export function CandidateHero() {
         </div>
 
         <p className="text-xs text-neutral-500 dark:text-neutral-400 font-medium mb-8">
-          Simple candidate pricing: <strong className="text-neutral-800 dark:text-neutral-200">$2.99 7-Day Starter Pass (No Auto-Renew)</strong> • <strong className="text-neutral-800 dark:text-neutral-200">$9.99/mo</strong> Monthly Pro • <strong className="text-neutral-800 dark:text-neutral-200">$29.99 Lifetime</strong>
+          Simple candidate pricing: <strong className="text-neutral-800 dark:text-neutral-200">$3.99/wk</strong> Weekly • <strong className="text-neutral-800 dark:text-neutral-200">$9.99/mo</strong> Monthly Pro • <strong className="text-neutral-800 dark:text-neutral-200">$29.99 Lifetime</strong>
         </p>
 
         {/* Micro social proof */}
@@ -325,14 +325,14 @@ export function CandidateTestimonials() {
       badge: "Zero Auto-Renew Risk",
       title: "Honest Pricing & 7-Day 1-Click Refund",
       summary:
-        "Test full Pro access with a $2.99 7-Day Starter Pass that never auto-renews—or upgrade to $9.99/mo Monthly Pro or $29.99 Lifetime whenever you want.",
+        "Start with Weekly at $3.99/week or Monthly Pro at $9.99/mo (cancel anytime)—or pay once for $29.99 Lifetime.",
       steps: [
-        "$2.99 7-Day Starter Pass is strictly one-time (zero surprise rebills)",
+        "Weekly and Monthly cancel anytime; Lifetime is one payment, never renews",
         "1-click cancellation in billing settings for $9.99/mo Monthly Pro",
         "Full 7-day 1-click refund guarantee via support@remoteworkdaily.com",
       ],
       footerLabel: "Candidate Protection",
-      footerDetail: "$2.99 Pass • $9.99/mo • $29.99 Lifetime",
+      footerDetail: "$3.99/wk • $9.99/mo • $29.99 Lifetime",
     },
   ];
 

@@ -237,9 +237,9 @@ export function CandidateOnboardingModal({
             {/* CareerHound 3-Tier Value Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
               <div className="p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 flex sm:flex-col justify-between items-center sm:justify-center">
-                <span className="text-[10px] font-black uppercase text-neutral-500 block">Weekly Sprint</span>
+                <span className="text-[10px] font-black uppercase text-neutral-500 block">Weekly</span>
                 <div className="flex items-baseline gap-1 sm:block">
-                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$6.99</span>
+                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$3.99</span>
                   <span className="text-[10px] text-neutral-400">/week</span>
                 </div>
               </div>
@@ -271,7 +271,7 @@ export function CandidateOnboardingModal({
                 className="w-full min-h-[48px] py-3 px-4 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-xl shadow-red-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 text-center"
               >
                 <Zap className="w-4 h-4 fill-current shrink-0" />
-                <span>Unlock All Direct ATS Roles (From $6.99/wk)</span>
+                <span>Unlock All Direct ATS Roles (From $3.99/week)</span>
               </button>
 
               <button

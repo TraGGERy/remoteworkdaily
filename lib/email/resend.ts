@@ -43,7 +43,7 @@ export async function sendCandidatePaymentConfirmationEmail(params: {
     ? "One-time $2.99 payment — Full 7-day Pro access, zero auto-renewal"
     : isSubscription
     ? plan.interval === "week"
-      ? "Auto-renews weekly at $6.99 (cancel anytime in your dashboard)"
+      ? "Auto-renews weekly at $3.99 (cancel anytime in your dashboard)"
       : "Auto-renews monthly at $9.99 (cancel anytime in your dashboard)"
     : "One-time payment (Lifetime access forever, zero recurring fees)";
 

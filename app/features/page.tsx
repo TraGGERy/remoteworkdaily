@@ -70,7 +70,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Platform Features — Direct ATS Scraper, AI CV Tailor & 6-Hour Early Alerts",
     description:
-      "Hourly ATS ingestion, 6-hour early telegram alerts, AI CV tailor studio, zero ghost jobs, verified micro-gigs, and transparent candidate plans starting at $2.99.",
+      "Hourly ATS ingestion, 6-hour early telegram alerts, AI CV tailor studio, zero ghost jobs, verified micro-gigs, and transparent candidate plans from $3.99/week.",
     images: ["https://remoteworkdaily.com/api/og"],
   },
 };
@@ -84,19 +84,19 @@ export default function FeaturesPage() {
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
     description:
-      "Remote job discovery platform featuring hourly direct ATS scraping across Greenhouse, Lever, Ashby, and Workable, 6-hour early telegram alerts, AI CV tailoring, 60-day ghost-job eviction, and transparent candidate-first plans ($2.99 7-Day Starter Pass, $9.99/mo Pro, $29.99 Lifetime).",
+      "Remote job discovery platform featuring hourly direct ATS scraping across Greenhouse, Lever, Ashby, and Workable, 6-hour early telegram alerts, AI CV tailoring, 60-day ghost-job eviction, and transparent candidate-first plans ($3.99/wk Weekly, $9.99/mo Monthly Pro, $29.99 one-time Lifetime).",
     featureList: [
       "Hourly Direct ATS Job Ingestion (Greenhouse, Lever, Ashby, Workable)",
       "6-Hour Early Access & Instant Telegram Push Alerts",
       "AI Resume & CV Tailor Studio with STAR bullet rewriting & PDF Export",
       "60-Day Zero-Ghost-Job Eviction & Automated URL Health Verification",
       "Verified Micro-Gigs, RLHF AI Evaluation & Instant Remote Tasks",
-      "Transparent Candidate Pricing ($2.99 7-Day Starter Pass, $9.99/mo Pro, $29.99 Lifetime)",
+      "Transparent Candidate Pricing ($3.99/wk Weekly, $9.99/mo Monthly Pro, $29.99 one-time Lifetime)",
     ],
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "USD",
-      lowPrice: "2.99",
+      lowPrice: "3.99",
       highPrice: "29.99",
       offerCount: "3",
     },
@@ -155,7 +155,7 @@ export default function FeaturesPage() {
         position: 6,
         name: "Transparent Candidate Pricing & 7-Day Guarantee",
         description:
-          "Start free with 3 direct applies daily, or unlock full access with a $2.99 7-Day Starter Pass (no auto-renew), $9.99/mo Monthly Pro, or $29.99 Lifetime Access.",
+          "Start free with 3 direct applies daily, or unlock full access with Weekly at $3.99/week, Monthly Pro at $9.99/month (both cancel anytime), or $29.99 one-time Lifetime Access.",
         url: "https://remoteworkdaily.com/pricing",
       },
     ],
@@ -210,7 +210,7 @@ export default function FeaturesPage() {
         name: "What does Remote Work Daily Pro cost, and is there a refund guarantee?",
         acceptedAnswer: {
           "@type": "Answer",
-          text: "You can browse verified openings and use up to 3 free direct applies daily at no cost. Paid candidate plans are simple and transparent: a $2.99 one-time 7-Day Starter Pass (no auto-renew), $9.99/mo Monthly Pro, or $29.99 one-time Lifetime Access—all backed by a 7-day 1-click money-back guarantee.",
+          text: "You can browse verified openings and use up to 3 free direct applies daily at no cost. Paid candidate plans are simple and transparent: $3.99/week Weekly or $9.99/month Monthly Pro (both auto-renew, cancel anytime), or $29.99 one-time Lifetime Access (pay once, never renews)—all backed by a 7-day 1-click money-back guarantee.",
         },
       },
     ],
@@ -264,14 +264,14 @@ export default function FeaturesPage() {
               href="/pro"
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 font-bold text-base hover:bg-neutral-800 dark:hover:bg-neutral-100 active:scale-95 transition-all flex items-center justify-center gap-2"
             >
-              <span>7-Day Starter Pass ($2.99 One-Time)</span>
+              <span>Plans From $3.99/week</span>
               <Zap className="w-4 h-4 fill-current text-amber-400 dark:text-amber-500" />
             </Link>
             <Link
               href="/pricing"
               className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 font-semibold text-base hover:bg-neutral-50 dark:hover:bg-neutral-800 active:scale-95 transition-all"
             >
-              View Pricing ($2.99 – $29.99)
+              View Pricing ($3.99/wk – $29.99 Lifetime)
             </Link>
           </div>
 
@@ -465,7 +465,7 @@ export default function FeaturesPage() {
                       href="/pro"
                       className="w-full py-2.5 px-4 rounded-lg bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-md"
                     >
-                      <span>Unlock 7-Day Pass ($2.99)</span>
+                      <span>Unlock Pro (From $3.99/week)</span>
                       <Zap className="w-3.5 h-3.5 fill-current text-amber-400 dark:text-amber-500" />
                     </Link>
                   </div>
@@ -653,13 +653,13 @@ export default function FeaturesPage() {
                     Transparent Candidate Pricing &amp; Zero Auto-Renew Traps
                   </h3>
                   <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                    Job seekers shouldn&apos;t get locked into $40+/month subscriptions just to find verified openings. Remote Work Daily gives everyone <strong className="text-neutral-900 dark:text-white">3 free direct applies daily</strong>, plus a <strong className="text-neutral-900 dark:text-white">$2.99 one-time 7-Day Starter Pass</strong> (no auto-renew), <strong className="text-neutral-900 dark:text-white">$9.99/mo Monthly Pro</strong>, or <strong className="text-neutral-900 dark:text-white">$29.99 Lifetime Access</strong>.
+                    Job seekers shouldn&apos;t get locked into $40+/month subscriptions just to find verified openings. Remote Work Daily gives everyone <strong className="text-neutral-900 dark:text-white">3 free direct applies daily</strong>, plus a <strong className="text-neutral-900 dark:text-white">$3.99/week Weekly plan</strong> (cancel anytime), <strong className="text-neutral-900 dark:text-white">$9.99/mo Monthly Pro</strong>, or <strong className="text-neutral-900 dark:text-white">$29.99 Lifetime Access</strong>.
                   </p>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                      <span>$2.99 7-Day Starter Pass — one-time, zero auto-renewal</span>
+                      <span>$3.99/week Weekly — auto-renews, cancel anytime</span>
                     </div>
                     <div className="flex items-start gap-2 text-xs sm:text-sm text-neutral-700 dark:text-neutral-300">
                       <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
@@ -678,11 +678,11 @@ export default function FeaturesPage() {
 
                 <div className="md:w-64 shrink-0 flex flex-col justify-center gap-3 p-5 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/60 text-center">
                   <div className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 uppercase tracking-wider">
-                    7-Day Starter Pass
+                    Plans From
                   </div>
-                  <div className="text-3xl font-black text-[#FF4742]">$2.99</div>
+                  <div className="text-3xl font-black text-[#FF4742]">$3.99/wk</div>
                   <div className="text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
-                    One-time pass with no auto-renew. Or $9.99/mo &amp; $29.99 Lifetime.
+                    Weekly, cancel anytime. Or $9.99/mo &amp; $29.99 one-time Lifetime.
                   </div>
                   <div className="pt-2 flex flex-col gap-2">
                     <Link
@@ -690,7 +690,7 @@ export default function FeaturesPage() {
                       className="w-full py-2.5 px-4 rounded-lg bg-[#FF4742] hover:bg-[#e03a35] text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                     >
                       <Zap className="w-3.5 h-3.5 fill-current" />
-                      <span>Get 7-Day Pass ($2.99)</span>
+                      <span>Get Weekly ($3.99/week)</span>
                     </Link>
                     <Link
                       href="/pricing"
@@ -833,7 +833,7 @@ export default function FeaturesPage() {
                     Candidate Pricing
                   </td>
                   <td className="p-4 sm:p-5 bg-red-50/30 dark:bg-red-950/10 text-emerald-600 dark:text-emerald-400 font-bold">
-                    Free Core (3 applies/day) | $2.99 7-Day Pass • $9.99/mo • $29.99 Lifetime
+                    Free Core (3 applies/day) | $3.99/wk • $9.99/mo • $29.99 Lifetime
                   </td>
                   <td className="p-4 sm:p-5 text-neutral-600 dark:text-neutral-400">
                     $39.99 to $79.99 / month
@@ -848,7 +848,7 @@ export default function FeaturesPage() {
                     Auto-Renewal &amp; Refund Policy
                   </td>
                   <td className="p-4 sm:p-5 bg-red-50/30 dark:bg-red-950/10 text-[#FF4742] font-black">
-                    No auto-renew on $2.99 Pass + 7-day 1-click refund
+                    Cancel subscriptions anytime + 7-day 1-click refund
                   </td>
                   <td className="p-4 sm:p-5 text-neutral-600 dark:text-neutral-400">
                     Auto-renewing monthly subscriptions
@@ -973,7 +973,7 @@ export default function FeaturesPage() {
                   href="/pro"
                   className="px-5 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-all border border-white/10 active:scale-95"
                 >
-                  7-Day Pass ($2.99)
+                  Weekly ($3.99/wk)
                 </Link>
                 <Link
                   href="/tools/cv-tailor"
@@ -991,10 +991,10 @@ export default function FeaturesPage() {
                 <span>TRANSPARENT CANDIDATE PLANS</span>
               </div>
               <h3 className="text-2xl sm:text-3xl font-black leading-tight text-white">
-                Start Free, or Unlock Full Access from $2.99
+                Start Free, or Unlock Full Access from $3.99/week
               </h3>
               <p className="text-sm text-neutral-300 leading-relaxed">
-                Try 3 free direct applies every day, grab a $2.99 one-time 7-Day Starter Pass with zero auto-renew, go Monthly Pro at $9.99/mo, or unlock Lifetime Access for $29.99.
+                Try 3 free direct applies every day, go Weekly at $3.99/week or Monthly Pro at $9.99/mo (cancel anytime), or unlock Lifetime Access for $29.99 one-time.
               </p>
               <div className="flex flex-wrap gap-3 pt-2">
                 <Link

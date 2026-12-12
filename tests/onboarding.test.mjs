@@ -105,7 +105,7 @@ test("Onboarding: Step 13 has Fall 50% banner, 3 plans, and 8,573 job seekers re
   assert.ok(content.includes("Monthly"));
   assert.ok(content.includes("$9.99"));
   assert.ok(content.includes("Weekly"));
-  assert.ok(content.includes("$6.99"));
+  assert.ok(content.includes("$3.99"));
   assert.ok(content.includes("8,573 job seekers are using Career Hound"));
   assert.ok(content.includes("No commitment • Cancel anytime"));
 });
