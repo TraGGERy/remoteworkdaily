@@ -86,6 +86,7 @@ export interface FilterState {
   company?: string;
   location: string;
   category: string;
+  categories?: string[];
   workplaceType?: "all" | "remote" | "hybrid" | "on-site";
   minSalary: number;
   benefits: string[];

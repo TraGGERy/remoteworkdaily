@@ -36,7 +36,9 @@ import {
   BadgeCheck,
   Building2,
   Code2,
+  Lock,
 } from "lucide-react";
+import { useSubscription } from "@/components/auth/subscription-context";
 
 interface GovernmentEasyApplyModalProps {
   job: Job;
@@ -49,6 +51,13 @@ export function GovernmentEasyApplyModal({
   isOpen,
   onClose,
 }: GovernmentEasyApplyModalProps) {
+  const { hasActiveSubscription, openUpgradeModal } = useSubscription();
+  const isCompanyMasked =
+    !hasActiveSubscription || !job.company || job.company === "Hidden Company";
+  const portalUrl = job.originalApplyUrl || job.applyUrl;
+  const isPortalUrlUnlocked =
+    !isCompanyMasked && Boolean(portalUrl) && portalUrl !== "#unlock-company";
+
   const [activeTab, setActiveTab] = useState<"eligibility" | "formats" | "motivation" | "autofill">("eligibility");
   const [copiedLetter, setCopiedLetter] = useState(false);
   const [copiedScript, setCopiedScript] = useState(false);
@@ -155,7 +164,11 @@ export function GovernmentEasyApplyModal({
           </button>
 
           <div className="flex items-start gap-4 pr-10">
-            {job.agencyLogo ? (
+            {isCompanyMasked ? (
+              <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center shrink-0 border border-white/20 text-amber-300">
+                <Lock className="w-5 h-5" />
+              </div>
+            ) : job.agencyLogo ? (
               <img
                 src={job.agencyLogo}
                 alt={job.agency || job.company}
@@ -171,7 +184,11 @@ export function GovernmentEasyApplyModal({
               <div className="flex items-center gap-2 flex-wrap text-xs font-bold text-amber-300">
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-400/20 border border-amber-400/40 text-amber-200">
                   <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{job.agency || job.company}</span>
+                  {isCompanyMasked ? (
+                    <span className="blur-[4px] select-none">Verified Public Agency</span>
+                  ) : (
+                    <span>{job.agency || job.company}</span>
+                  )}
                 </span>
                 {job.grade && (
                   <span className="px-2 py-0.5 rounded-full bg-white/15 border border-white/20 text-white">
@@ -705,19 +722,37 @@ export function GovernmentEasyApplyModal({
                     Ready to Apply on Official Portal?
                   </h4>
                   <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
-                    Opens direct deep-link to {job.agency || job.company} vacancy notice page.
+                    {isPortalUrlUnlocked ? (
+                      <>Opens direct deep-link to {job.agency || job.company} vacancy notice page.</>
+                    ) : (
+                      <>Unlock full access to reveal the verified agency &amp; direct vacancy notice link.</>
+                    )}
                   </p>
                 </div>
 
-                <a
-                  href={job.originalApplyUrl || job.applyUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto px-6 py-3 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/25 flex items-center justify-center gap-2 active:scale-95 transition-all text-center"
-                >
-                  <span>Open Official Vacancy Notice</span>
-                  <ExternalLink className="w-4 h-4" />
-                </a>
+                {isPortalUrlUnlocked ? (
+                  <a
+                    href={portalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/25 flex items-center justify-center gap-2 active:scale-95 transition-all text-center"
+                  >
+                    <span>Open Official Vacancy Notice</span>
+                    <ExternalLink className="w-4 h-4" />
+                  </a>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      openUpgradeModal();
+                    }}
+                    className="w-full sm:w-auto px-6 py-3 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/25 flex items-center justify-center gap-2 active:scale-95 transition-all text-center cursor-pointer"
+                  >
+                    <Lock className="w-4 h-4" />
+                    <span>Unlock Official Vacancy Notice</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -726,7 +761,13 @@ export function GovernmentEasyApplyModal({
         {/* Modal Bottom Footer */}
         <div className="p-4 px-6 bg-neutral-100 dark:bg-neutral-800/60 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 shrink-0">
           <span>
-            Target Portal: <strong>{job.agency || job.company}</strong> ({job.portalType?.toUpperCase() || "GOV"})
+            Target Portal:{" "}
+            {isCompanyMasked ? (
+              <strong className="blur-[4px] select-none">Verified Public Agency</strong>
+            ) : (
+              <strong>{job.agency || job.company}</strong>
+            )}{" "}
+            ({job.portalType?.toUpperCase() || "GOV"})
           </span>
 
           <div className="flex items-center gap-2">
@@ -737,15 +778,29 @@ export function GovernmentEasyApplyModal({
               Close
             </button>
 
-            <a
-              href={job.originalApplyUrl || job.applyUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-4 py-2 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white flex items-center gap-1.5 transition-colors"
-            >
-              <span>Launch Portal</span>
-              <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            {isPortalUrlUnlocked ? (
+              <a
+                href={portalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-4 py-2 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white flex items-center gap-1.5 transition-colors"
+              >
+                <span>Launch Portal</span>
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  openUpgradeModal();
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Lock className="w-3.5 h-3.5" />
+                <span>Unlock Portal</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

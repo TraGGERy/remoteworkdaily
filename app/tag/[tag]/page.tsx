@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { getAllJobs, filterJobs } from "@/lib/jobs-repository";
+import { sanitizeJobForPublic } from "@/lib/job-sanitizer";
+import { ROLE_CATEGORIES } from "@/lib/constants";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
 import { formatSalary } from "@/lib/utils";
@@ -75,12 +77,13 @@ export default async function TagPage({ params }: PageProps) {
   const allJobs = getAllJobs();
   const lowerTag = tag.toLowerCase();
 
-  const isCategory = ["dev", "design", "marketing", "sales", "ops", "exec", "support", "finance", "medical"].includes(lowerTag);
+  const isCategory = ROLE_CATEGORIES.some((c) => c.id !== "all" && c.id === lowerTag);
 
   const matchingJobs = filterJobs(allJobs, {
     category: isCategory ? lowerTag : undefined,
     tags: !isCategory ? [tag] : undefined,
   });
+  const publicMatchingJobs = matchingJobs.slice(0, 100).map((job) => sanitizeJobForPublic(job));
 
   const label = formatTagLabel(tag);
 
@@ -213,7 +216,7 @@ export default async function TagPage({ params }: PageProps) {
             }
           >
             <JobBoardClient
-              initialJobs={matchingJobs.slice(0, 100)}
+              initialJobs={publicMatchingJobs}
               initialTotalCount={matchingJobs.length}
               initialCategory={isCategory ? lowerTag : ""}
               initialTag={!isCategory ? tag : ""}

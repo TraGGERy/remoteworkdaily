@@ -5,6 +5,7 @@ import { Job } from "./types";
 import { INITIAL_JOBS } from "./sample-jobs";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 import { isJobExpired, JOB_RETENTION_MS } from "./scrapers/hybrid-classifier";
+import { compareJobsByLatestDate } from "./filter-jobs";
 export { filterJobs } from "./filter-jobs";
 
 /**
@@ -433,8 +434,8 @@ export function getAllJobs(forceReload: boolean = false): Job[] {
   }
   if (expiredIds.length > 0) archiveJobsInSupabase(expiredIds).catch(() => {});
 
-  return [...activeJobs].sort(
-    (a, b) => (new Date(b.postedAt).getTime() || 0) - (new Date(a.postedAt).getTime() || 0)
+  return [...activeJobs].sort((a, b) =>
+    compareJobsByLatestDate(a, b, now, { respectSticky: false })
   );
 }
 
@@ -598,9 +599,10 @@ export function insertJobsBatch(newJobs: Job[]): { added: number; updated: numbe
     }
   }
 
-  // Prepend new jobs and sort strictly by postedAt descending
+  // Prepend new jobs and sort strictly by latest today / postedAt descending
   const merged = [...toPrepend, ...existingJobs];
-  merged.sort((a, b) => (new Date(b.postedAt).getTime() || 0) - (new Date(a.postedAt).getTime() || 0));
+  const sortNow = Date.now();
+  merged.sort((a, b) => compareJobsByLatestDate(a, b, sortNow, { respectSticky: false }));
 
   // Retain all jobs within the 2-month (60-day) window, collecting expired IDs
   const pruned: Job[] = [];

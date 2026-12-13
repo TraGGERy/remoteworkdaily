@@ -3,18 +3,16 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import {
-  Building2,
   CheckCircle,
   Globe,
   ArrowLeft,
-  DollarSign,
   ShieldCheck,
-  ExternalLink,
   HelpCircle,
   Sparkles,
-  MapPin,
 } from "lucide-react";
-import { getAllJobs, getJobsByCompanySlug } from "@/lib/jobs-repository";
+import { getJobsByCompanySlug } from "@/lib/jobs-repository";
+import { sanitizeJobForPublic, maskCompanyName } from "@/lib/job-sanitizer";
+import { CompanyNameGate } from "@/components/job-board/company-name-gate";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
 import { formatSalary } from "@/lib/utils";
@@ -81,7 +79,6 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CompanyHubPage({ params }: PageProps) {
   const { slug } = await params;
-  const allJobs = getAllJobs();
   const companyJobs = getJobsByCompanySlug(slug);
 
   if (!companyJobs || companyJobs.length === 0) {
@@ -92,6 +89,8 @@ export default async function CompanyHubPage({ params }: PageProps) {
   const companyName = primaryJob.company;
   const companyLogo = primaryJob.companyLogo;
   const companyWebsite = primaryJob.companyWebsite;
+  const maskedName = maskCompanyName(companyName);
+  const publicCompanyJobs = companyJobs.map((job) => sanitizeJobForPublic(job));
 
   // Financial & Role Analytics
   const salaries = companyJobs.map((j) => j.salaryMax || j.salaryMin || 0).filter((s) => s > 0);
@@ -199,26 +198,18 @@ export default async function CompanyHubPage({ params }: PageProps) {
         {/* Company Hero Profile */}
         <header className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-sm mb-8">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-            <div className="flex items-center gap-4 sm:gap-6">
-              <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center shrink-0 overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-sm">
-                {companyLogo ? (
-                  <img
-                    src={companyLogo}
-                    alt={companyName}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <span className="font-black text-2xl sm:text-3xl text-neutral-700 dark:text-neutral-200">
-                    {companyName.charAt(0)}
-                  </span>
-                )}
-              </div>
-
-              <div>
+            <div className="flex items-center gap-4 sm:gap-6 min-w-0">
+              <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h1 className="text-2xl sm:text-3xl md:text-4xl font-black text-neutral-900 dark:text-white tracking-tight">
-                    {companyName}
-                  </h1>
+                  <CompanyNameGate
+                    jobId={primaryJob.id}
+                    companyName={maskedName}
+                    companySlug={slug}
+                    variant="header"
+                    showLogo={true}
+                    logoSize="lg"
+                    as="h1"
+                  />
                   <span className="inline-flex items-center gap-1 text-xs font-bold text-sky-600 dark:text-sky-400 bg-sky-50 dark:bg-sky-950/60 px-2 py-0.5 rounded-full border border-sky-200 dark:border-sky-800">
                     <CheckCircle className="w-3.5 h-3.5 fill-current" />
                     <span>Verified Employer</span>
@@ -234,15 +225,12 @@ export default async function CompanyHubPage({ params }: PageProps) {
                   {companyWebsite && (
                     <>
                       <span>•</span>
-                      <a
-                        href={companyWebsite}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-neutral-600 dark:text-neutral-300 hover:text-[#FF4742] transition-colors"
-                      >
-                        <span>Careers Site</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
+                      <CompanyNameGate
+                        jobId={primaryJob.id}
+                        companyName={maskedName}
+                        companySlug={slug}
+                        variant="website"
+                      />
                     </>
                   )}
                 </div>
@@ -296,13 +284,19 @@ export default async function CompanyHubPage({ params }: PageProps) {
           <div className="flex items-start gap-3">
             <Sparkles className="w-5 h-5 text-[#FF4742] shrink-0 mt-0.5" />
             <div>
-              <h2 className="text-sm font-bold text-neutral-900 dark:text-white mb-1">
-                About Working Remotely at {companyName}
-              </h2>
+              <CompanyNameGate
+                jobId={primaryJob.id}
+                companyName={maskedName}
+                companySlug={slug}
+                variant="heading"
+                as="h2"
+                headingPrefix="About Working Remotely at "
+                className="text-sm font-bold text-neutral-900 dark:text-white mb-1"
+              />
               <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-300 leading-relaxed">
-                {companyName} hires remote candidates across engineering, product, design, and operations.
+                This verified employer hires remote candidates across engineering, product, design, and operations.
                 All {companyJobs.length} positions featured on Remote Work Daily include verified salary transparency
-                ({salaryRangeStr}) and link straight to {companyName}&apos;s official careers portal, bypassing agency recruiters.
+                ({salaryRangeStr}) and link straight to the company&apos;s official careers portal, bypassing agency recruiters.
               </p>
             </div>
           </div>
@@ -311,9 +305,16 @@ export default async function CompanyHubPage({ params }: PageProps) {
         {/* Live Job Board for this Company */}
         <section className="mb-16">
           <div className="mb-4">
-            <h2 className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white">
-              Open Positions at {companyName} ({companyJobs.length})
-            </h2>
+            <CompanyNameGate
+              jobId={primaryJob.id}
+              companyName={maskedName}
+              companySlug={slug}
+              variant="heading"
+              as="h2"
+              headingPrefix="Open Positions at "
+              headingSuffix={` (${companyJobs.length})`}
+              className="text-xl sm:text-2xl font-black text-neutral-900 dark:text-white"
+            />
             <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400">
               Filter roles by salary, seniority, and location with transparent compensation.
             </p>
@@ -323,12 +324,12 @@ export default async function CompanyHubPage({ params }: PageProps) {
             fallback={
               <div className="py-16 text-center text-sm text-neutral-400">
                 <div className="w-8 h-8 border-2 border-[#FF4742] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-                <span>Loading open roles at {companyName}...</span>
+                <span>Loading open roles...</span>
               </div>
             }
           >
             <JobBoardClient
-              initialJobs={companyJobs}
+              initialJobs={publicCompanyJobs}
               initialTotalCount={companyJobs.length}
               initialCompany={slug}
             />
@@ -337,25 +338,32 @@ export default async function CompanyHubPage({ params }: PageProps) {
 
         {/* FAQ Section */}
         <section className="max-w-4xl mx-auto mb-16 border-t border-neutral-200 dark:border-neutral-800 pt-10">
-          <h2 className="text-2xl font-black text-neutral-900 dark:text-white mb-6 flex items-center gap-2">
+          <h2 className="text-2xl font-black text-neutral-900 dark:text-white mb-6 flex items-center gap-2 flex-wrap">
             <HelpCircle className="w-5 h-5 text-[#FF4742]" />
-            <span>Frequently Asked Questions About {companyName} Careers</span>
+            <span>Frequently Asked Questions About</span>
+            <CompanyNameGate
+              jobId={primaryJob.id}
+              companyName={maskedName}
+              companySlug={slug}
+              variant="text"
+            />
+            <span>Careers</span>
           </h2>
 
           <div className="space-y-4">
             <div className="p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
               <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-white">
-                How often are {companyName} jobs updated on Remote Work Daily?
+                How often are <CompanyNameGate jobId={primaryJob.id} companyName={maskedName} companySlug={slug} variant="text" /> jobs updated on Remote Work Daily?
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                Our ingestion pipeline syncs directly with {companyName}&apos;s verified applicant tracking system daily.
+                Our ingestion pipeline syncs directly with this employer&apos;s verified applicant tracking system daily.
                 Filled and closed jobs are archived automatically within 24 hours so you never waste time applying to ghost listings.
               </p>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
               <h3 className="font-bold text-sm sm:text-base text-neutral-900 dark:text-white">
-                Are salary numbers for {companyName} guaranteed?
+                Are salary numbers for <CompanyNameGate jobId={primaryJob.id} companyName={maskedName} companySlug={slug} variant="text" /> guaranteed?
               </h3>
               <p className="mt-2 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 leading-relaxed">
                 Compensation figures are extracted directly from official job specifications or regional salary disclosure mandates.

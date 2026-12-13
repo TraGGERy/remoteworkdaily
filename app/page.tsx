@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Clock, DollarSign, Star, XCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, Sparkles, Star, XCircle } from "lucide-react";
 import { getAllJobs, triggerBackgroundSyncIfStale } from "@/lib/jobs-repository";
+import { sanitizeJobForPublic } from "@/lib/job-sanitizer";
+import { isPostedTodayUtcOrRecent } from "@/lib/filter-jobs";
+import { HeroJobPreview } from "@/components/landing/hero-job-preview";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
 import { AiSeoKnowledgeSection } from "@/components/seo/ai-seo-knowledge-section";
-import { formatSalary } from "@/lib/utils";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com";
 
@@ -29,7 +31,9 @@ export default function Home() {
   }
   const allJobs = getAllJobs();
   const topSchemas = allJobs.slice(0, 10).map((job) => generateJobPostingSchema(job));
-  const previewCards = allJobs.slice(0, 3);
+  const publicJobs = allJobs.slice(0, 100).map((job) => sanitizeJobForPublic(job));
+  const previewCards = publicJobs.slice(0, 3);
+  const todayJobsCount = allJobs.filter((job) => isPostedTodayUtcOrRecent(job.postedAt)).length;
 
   return (
     <main className="min-h-screen bg-white dark:bg-neutral-950">
@@ -103,9 +107,19 @@ export default function Home() {
                 <Star key={i} className="w-4 h-4 fill-amber-300 text-amber-300" />
               ))}
             </div>
-            <p className="text-xs sm:text-sm text-white/95 font-medium">
-              <strong className="font-extrabold">{allJobs.length.toLocaleString()}+</strong> verified company-direct roles ·{" "}
-              <strong className="font-extrabold">3 free direct applies</strong> daily
+            <p className="text-xs sm:text-sm text-white/95 font-medium flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+              <span>
+                <strong className="font-extrabold">{allJobs.length.toLocaleString()}+</strong> verified company-direct roles
+              </span>
+              {todayJobsCount > 0 && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/15 border border-white/30 text-[11px] font-extrabold text-white">
+                  <Sparkles className="w-3 h-3" />
+                  <span>{todayJobsCount} Latest Today (Newest First)</span>
+                </span>
+              )}
+              <span>
+                · <strong className="font-extrabold">Unlock company names</strong> from $3.99/week
+              </span>
             </p>
           </div>
 
@@ -125,50 +139,8 @@ export default function Home() {
                 ))}
               </div>
 
-              {/* Stacked Live Job Cards Preview */}
-              <div className="space-y-2.5">
-                {previewCards.map((job, idx) => {
-                  const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
-                  return (
-                    <a
-                      key={job.id}
-                      href="#jobs-board"
-                      className={`block rounded-xl bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm hover:border-[#FF4742] transition-colors ${
-                        idx === 0 ? "md:ml-6" : idx === 1 ? "md:ml-3" : ""
-                      }`}
-                    >
-                      <div className="font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white truncate">
-                        {job.title}
-                      </div>
-                      <div className="text-xs font-medium text-neutral-500 dark:text-neutral-400 mt-0.5 truncate">
-                        {job.company}
-                      </div>
-                      {idx === 2 && (
-                        <div className="mt-2.5 space-y-1.5">
-                          {salary && (
-                            <div className="flex items-center gap-1 text-xs font-bold text-amber-600 dark:text-amber-400">
-                              <DollarSign className="w-3.5 h-3.5" />
-                              <span>{salary}</span>
-                            </div>
-                          )}
-                          <div className="flex items-center gap-1 text-[11px] text-neutral-500">
-                            <Clock className="w-3 h-3" />
-                            <span>Posted directly on company site</span>
-                          </div>
-                          <div className="pt-1 flex items-center gap-2">
-                            <span className="px-3 py-1 rounded-full bg-neutral-950 dark:bg-white text-white dark:text-neutral-950 text-[11px] font-bold">
-                              Apply Now
-                            </span>
-                            <span className="px-3 py-1 rounded-full border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 text-[11px] font-bold">
-                              More
-                            </span>
-                          </div>
-                        </div>
-                      )}
-                    </a>
-                  );
-                })}
-              </div>
+              {/* Stacked Live Job Cards Preview (Blurred for unpaid/logged-out, unlocked for paid subscribers) */}
+              <HeroJobPreview initialJobs={previewCards} />
             </div>
           </div>
         </div>
@@ -237,7 +209,7 @@ export default function Home() {
             </div>
           }
         >
-          <JobBoardClient initialJobs={allJobs.slice(0, 100)} initialTotalCount={allJobs.length} />
+          <JobBoardClient initialJobs={publicJobs} initialTotalCount={allJobs.length} />
         </Suspense>
       </section>
 

@@ -21,6 +21,7 @@ import {
   Video
 } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
+import { useHydratedUnmaskedJob } from "./company-name-gate";
 import { TailoredApplicationData, sanitizeCoverLetterParagraphs } from "@/lib/ai-tailor";
 import {
   downloadApplicationPdf,
@@ -38,7 +39,19 @@ interface AiResumeTailorProps {
 const STORAGE_KEY = "remotework_candidate_cv_profile";
 
 export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResumeTailorProps) {
-  const { userEmail } = useSubscription();
+  const { userEmail, hasActiveSubscription } = useSubscription();
+  const isInputMasked = !company || company === "Hidden Company";
+  const hydratedJob = useHydratedUnmaskedJob({
+    jobId,
+    isMasked: isInputMasked,
+    hasActiveSubscription,
+  });
+  const resolvedCompany =
+    hasActiveSubscription && hydratedJob?.company ? hydratedJob.company : company;
+  const isCompanyUnlocked =
+    hasActiveSubscription && Boolean(resolvedCompany) && resolvedCompany !== "Hidden Company";
+  const displayCompany = isCompanyUnlocked ? resolvedCompany : "this role";
+  const promptCompany = isCompanyUnlocked ? resolvedCompany : "Target Company";
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<"cv" | "letter" | "loom" | "ats" | "interview" | "profile">("cv");
@@ -128,7 +141,7 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
         body: JSON.stringify({
           jobId,
           jobTitle,
-          company,
+          company: promptCompany,
           description,
           fullName: candidateName,
           email: candidateEmailState,
@@ -242,7 +255,7 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
             <span>{tailoredData ? tailoredData.matchScore : displayScore}% ATS Fit Match</span>
           </div>
           <span className="text-xs text-neutral-600 dark:text-neutral-400 font-medium">
-            Tailor a custom CV & Cover Letter PDF for <strong>{company}</strong>
+            Tailor a custom CV &amp; Cover Letter PDF for <strong>{displayCompany}</strong>
           </span>
         </div>
 
@@ -265,7 +278,7 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
           {loading ? (
             <div className="py-8 text-center text-xs text-neutral-500 font-semibold flex flex-col items-center justify-center gap-3">
               <Bot className="w-6 h-6 text-[#FF4742] animate-bounce" />
-              <span>Analyzing {company}’s job requirements, aligning STAR bullets, and building ATS-ready PDF...</span>
+              <span>Analyzing {displayCompany}&apos;s job requirements, aligning STAR bullets, and building ATS-ready PDF...</span>
             </div>
           ) : tailoredData ? (
             <div className="space-y-4">
@@ -328,7 +341,11 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
                   </button>
 
                   <Link
-                    href={`/tools/cv-tailor?jobId=${encodeURIComponent(jobId)}&title=${encodeURIComponent(jobTitle)}&company=${encodeURIComponent(company)}`}
+                    href={
+                      isCompanyUnlocked
+                        ? `/tools/cv-tailor?jobId=${encodeURIComponent(jobId)}&title=${encodeURIComponent(jobTitle)}&company=${encodeURIComponent(resolvedCompany)}`
+                        : `/tools/cv-tailor?jobId=${encodeURIComponent(jobId)}&title=${encodeURIComponent(jobTitle)}`
+                    }
                     className="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 flex items-center gap-1 transition-colors"
                   >
                     <span>Full Studio</span>
@@ -497,7 +514,7 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
                   <div className="flex items-center justify-between">
                     <div>
                       <span className="text-xs font-black text-neutral-900 dark:text-white">
-                        Tailored 4-Paragraph Cover Letter for {company}
+                        Tailored 4-Paragraph Cover Letter for {displayCompany}
                       </span>
                       <span className="text-[11px] text-neutral-500 block">
                         Edit below — the PDF generator automatically formats headers & signature with zero duplication.
@@ -601,7 +618,7 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
                         <span>60-Second Loom Video Pitch Script (5–10x Higher Callback Rate)</span>
                       </span>
                       <p className="text-[11px] text-neutral-500 mt-0.5">
-                        Record a 60-second screen-share video for {company} to bypass ATS recruiter fatigue.
+                        Record a 60-second screen-share video for {displayCompany} to bypass ATS recruiter fatigue.
                       </p>
                     </div>
                     <button
@@ -660,26 +677,28 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
                     <p className="text-xs text-neutral-700 dark:text-neutral-300 font-mono bg-white dark:bg-neutral-900 p-2.5 rounded-lg border border-neutral-200 dark:border-neutral-800">
                       {tailoredData.sniperOutreach.ceoDm}
                     </p>
-                    <div className="flex flex-wrap gap-2 pt-1">
-                      <a
-                        href={tailoredData.sniperOutreach.linkedinHiringManagerUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold inline-flex items-center gap-1"
-                      >
-                        <span>Find {company} Hiring Manager on LinkedIn</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                      <a
-                        href={tailoredData.sniperOutreach.linkedinRecruiterUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-lg border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-xs font-bold inline-flex items-center gap-1"
-                      >
-                        <span>Find {company} Tech Recruiter</span>
-                        <ExternalLink className="w-3 h-3" />
-                      </a>
-                    </div>
+                    {isCompanyUnlocked && (
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        <a
+                          href={tailoredData.sniperOutreach.linkedinHiringManagerUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <span>Find {resolvedCompany} Hiring Manager on LinkedIn</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                        <a
+                          href={tailoredData.sniperOutreach.linkedinRecruiterUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-lg border border-sky-300 dark:border-sky-800 text-sky-700 dark:text-sky-300 text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <span>Find {resolvedCompany} Tech Recruiter</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
@@ -688,7 +707,7 @@ export function AiResumeTailor({ jobId, jobTitle, company, description }: AiResu
               {activeTab === "interview" && (
                 <div className="p-4 sm:p-5 rounded-xl bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 space-y-3">
                   <div className="text-xs text-neutral-500">
-                    Stage-specific STAR talking points and honest bridge answers tailored for your interview with <strong>{company}</strong>.
+                    Stage-specific STAR talking points and honest bridge answers tailored for your interview with <strong>{displayCompany}</strong>.
                   </div>
                   <div className="space-y-3">
                     {(tailoredData.interviewPrep || []).map((item, idx) => (

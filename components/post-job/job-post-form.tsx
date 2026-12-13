@@ -277,7 +277,7 @@ export function JobPostForm() {
 
       if (data.url) {
         // Redirect to Stripe checkout
-        window.location.href = data.url;
+        window.location.assign(data.url);
       } else if (paymentRail === "plaid_ach") {
         alert(`Success! Corporate ACH transfer pre-authorized via Plaid (${plaidBankName}). Your job posting is live!`);
         router.push("/?posted=true&method=plaid_ach");

@@ -156,9 +156,9 @@ export async function POST(req: Request) {
 
     // Try to load saved candidate profile from Clerk/Supabase if available
     let isPro = false;
-    let candidateName = typeof body.fullName === "string" ? body.fullName.trim() : "";
+    const candidateName = typeof body.fullName === "string" ? body.fullName.trim() : "";
     let candidateEmail = typeof body.email === "string" ? body.email.trim() : "";
-    let candidatePhone = typeof body.phone === "string" ? body.phone.trim() : "";
+    const candidatePhone = typeof body.phone === "string" ? body.phone.trim() : "";
     let candidateLocation = body.candidateLocation || body.location || "Remote / Worldwide";
     let candidateSkills: string[] = Array.isArray(body.skills) ? body.skills : [];
     let candidateTitle = body.currentTitle || "";

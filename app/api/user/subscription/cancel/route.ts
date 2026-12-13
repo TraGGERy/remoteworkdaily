@@ -1,23 +1,25 @@
 import { NextResponse } from "next/server";
-import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
+import { clerkClient } from "@clerk/nextjs/server";
 import { expireCandidatePass } from "@/lib/candidate-passes-repository";
 import { cancelStripeSubscription } from "@/lib/stripe";
-
-function isClerkConfigured(): boolean {
-  const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
-  return Boolean(
-    publishableKey &&
-      !publishableKey.includes("placeholder") &&
-      (publishableKey.startsWith("pk_test_") || publishableKey.startsWith("pk_live_"))
-  );
-}
+import { resolveVerifiedRequestAuth } from "@/lib/job-sanitizer";
 
 export async function POST(request: Request) {
+  let body: Record<string, unknown>;
   try {
-    const body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  try {
     const { email } = body;
 
-    if (!email || typeof email !== "string") {
+    if (!email || typeof email !== "string" || !email.trim()) {
       return NextResponse.json(
         { error: "A valid email address is required to cancel a subscription." },
         { status: 400 }
@@ -27,33 +29,26 @@ export async function POST(request: Request) {
     const normalizedEmail = email.toLowerCase().trim();
     let verifiedClerkUserId: string | null = null;
 
-    // Production auth guard: verify signed-in Clerk user owns the target email
-    if (isClerkConfigured() && process.env.NODE_ENV === "production") {
-      const { userId } = await auth();
-      if (!userId) {
+    // Production auth guard: require Clerk session OR matching verified rwd_session cookie
+    if (process.env.NODE_ENV === "production") {
+      const { clerkUserId, ownedClerkEmails, verifiedSessionEmail } =
+        await resolveVerifiedRequestAuth(request);
+
+      const hasClerkSession = Boolean(clerkUserId && ownedClerkEmails.size > 0);
+      if (!hasClerkSession && !verifiedSessionEmail) {
         return NextResponse.json(
           { error: "Authentication required. Please sign in to cancel your subscription." },
           { status: 401 }
         );
       }
 
-      const user = await currentUser();
-      const ownedEmails = new Set(
-        (user?.emailAddresses || [])
-          .map((e) => e.emailAddress?.toLowerCase().trim())
-          .filter((e): e is string => Boolean(e))
-      );
-      if (user?.primaryEmailAddress?.emailAddress) {
-        ownedEmails.add(user.primaryEmailAddress.emailAddress.toLowerCase().trim());
-      }
-
-      if (!ownedEmails.has(normalizedEmail)) {
+      if (!ownedClerkEmails.has(normalizedEmail) && verifiedSessionEmail !== normalizedEmail) {
         return NextResponse.json(
           { error: "Forbidden: You can only cancel a subscription belonging to your signed-in account." },
           { status: 403 }
         );
       }
-      verifiedClerkUserId = userId;
+      verifiedClerkUserId = clerkUserId;
     }
 
     // 1. Expire local pass, Supabase record, and user_profiles.is_pro

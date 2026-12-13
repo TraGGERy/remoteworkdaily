@@ -86,12 +86,25 @@ export function FiltersOverviewModal({
       onRemove: () => onUpdateFilters({ workplaceType: "all" }),
     });
   }
-  if (filters.category && filters.category !== "all" && filters.category !== "") {
-    const cat = ROLE_CATEGORIES.find((c) => c.id === filters.category);
+  const selectedCategories =
+    Array.isArray(filters.categories) && filters.categories.length > 0
+      ? filters.categories
+      : filters.category && filters.category !== "all"
+      ? [filters.category]
+      : [];
+
+  for (const catId of selectedCategories) {
+    const cat = ROLE_CATEGORIES.find((c) => c.id === catId);
     activeChips.push({
-      key: "category",
-      label: cat ? `${cat.icon} ${cat.label}` : `🎯 ${filters.category}`,
-      onRemove: () => onUpdateFilters({ category: "" }),
+      key: `category-${catId}`,
+      label: cat ? `${cat.icon} ${cat.label}` : `🎯 ${catId}`,
+      onRemove: () => {
+        const next = selectedCategories.filter((id) => id !== catId);
+        onUpdateFilters({
+          categories: next,
+          category: next.length === 1 ? next[0] : "",
+        });
+      },
     });
   }
   if (filters.location) {
@@ -293,13 +306,26 @@ export function FiltersOverviewModal({
               {ROLE_CATEGORIES.map((role) => {
                 const isSelected =
                   role.id === "all"
-                    ? !filters.category || filters.category === "all"
-                    : filters.category === role.id;
+                    ? selectedCategories.length === 0
+                    : selectedCategories.includes(role.id);
                 return (
                   <button
                     key={role.id}
                     type="button"
-                    onClick={() => onUpdateFilters({ category: role.id === "all" ? "" : role.id })}
+                    onClick={() => {
+                      if (role.id === "all") {
+                        onUpdateFilters({ category: "", categories: [] });
+                        return;
+                      }
+                      const exists = selectedCategories.includes(role.id);
+                      const next = exists
+                        ? selectedCategories.filter((id) => id !== role.id)
+                        : [...selectedCategories, role.id];
+                      onUpdateFilters({
+                        categories: next,
+                        category: next.length === 1 ? next[0] : "",
+                      });
+                    }}
                     className={`p-2.5 rounded-xl text-xs font-semibold flex items-center justify-between border transition-all text-left ${
                       isSelected
                         ? "bg-red-50 dark:bg-red-950/50 text-[#FF4742] border-[#FF4742] font-black shadow-xs ring-1 ring-[#FF4742]"

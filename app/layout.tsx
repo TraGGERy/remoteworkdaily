@@ -1,4 +1,3 @@
-import { ClerkProvider } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import Script from "next/script";
 import { Geist, Geist_Mono } from "next/font/google";
@@ -128,13 +127,11 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} min-h-screen bg-white dark:bg-neutral-950 text-neutral-900 dark:text-neutral-100 font-sans antialiased flex flex-col transition-colors selection:bg-[#FF4742]/20 selection:text-[#FF4742]`}
       >
-        <ClerkProvider>
-          <AppAuthProvider>
-            <ThemeProvider>
-              <SiteChrome>{children}</SiteChrome>
-            </ThemeProvider>
-          </AppAuthProvider>
-        </ClerkProvider>
+        <AppAuthProvider>
+          <ThemeProvider>
+            <SiteChrome>{children}</SiteChrome>
+          </ThemeProvider>
+        </AppAuthProvider>
       </body>
     </html>
   );

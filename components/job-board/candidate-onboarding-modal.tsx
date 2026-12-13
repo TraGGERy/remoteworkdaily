@@ -20,7 +20,6 @@ export function CandidateOnboardingModal({
     hasActiveSubscription,
     isOnboardingCompleted,
     isLoading,
-    markOnboardingCompleted,
   } = useSubscription();
 
   const [isOpen, setIsOpen] = useState(false);
@@ -43,11 +42,14 @@ export function CandidateOnboardingModal({
       const localCompleted = localStorage.getItem("rwd_onboarding_completed") === "true";
       const sessionCompleted = sessionStorage.getItem("rwd_onboarding_completed") === "true";
       const sessionShown = sessionStorage.getItem("rwd_onboarding_shown") === "true";
+      const visitorDismissed =
+        sessionStorage.getItem("rwd_visitor_modal_dismissed") === "true" ||
+        localStorage.getItem("rwd_visitor_modal_dismissed") === "true";
       const cookieCompleted = document.cookie.includes("rwd_onboarding_completed=true");
       const hasSub = localStorage.getItem("remotework_active_subscription") === "true";
       const hasDraft = localStorage.getItem("careerhound_onboarding_draft") !== null;
 
-      if (localCompleted || sessionCompleted || sessionShown || cookieCompleted || hasSub || hasDraft) {
+      if (localCompleted || sessionCompleted || sessionShown || visitorDismissed || cookieCompleted || hasSub || hasDraft) {
         return;
       }
     }
@@ -81,12 +83,21 @@ export function CandidateOnboardingModal({
       clearTimeout(timer);
       window.removeEventListener("scroll", handleScroll);
     };
-  }, [isLoading, isOnboardingCompleted, hasActiveSubscription, isSignedIn, markOnboardingCompleted]);
+  }, [isLoading, isOnboardingCompleted, hasActiveSubscription, isSignedIn]);
+
+  const markVisitorModalDismissed = useCallback(() => {
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("rwd_visitor_modal_dismissed", "true");
+        localStorage.setItem("rwd_visitor_modal_dismissed", "true");
+      } catch {}
+    }
+  }, []);
 
   const handleDismiss = useCallback(() => {
-    markOnboardingCompleted();
+    markVisitorModalDismissed();
     setIsOpen(false);
-  }, [markOnboardingCompleted]);
+  }, [markVisitorModalDismissed]);
 
   // Handle escape key
   useEffect(() => {
@@ -121,13 +132,18 @@ export function CandidateOnboardingModal({
   };
 
   const handleCompleteAndBrowse = () => {
-    markOnboardingCompleted();
+    markVisitorModalDismissed();
+    if (typeof window !== "undefined") {
+      try {
+        localStorage.setItem("rwd_selected_categories", JSON.stringify([selectedRole]));
+      } catch {}
+    }
     onSelectCategory(selectedRole);
     setIsOpen(false);
   };
 
   const handleUpgradeFromOnboarding = () => {
-    markOnboardingCompleted();
+    markVisitorModalDismissed();
     setIsOpen(false);
     onOpenUpgradeModal();
   };

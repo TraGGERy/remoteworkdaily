@@ -14,25 +14,44 @@ import {
   dispatchPro3DayDigest,
 } from "@/lib/digest-service";
 import { getAllJobs } from "@/lib/jobs-repository";
+import { normalizeCategoryIds } from "@/lib/constants";
+import { resolveVerifiedRequestAuth } from "@/lib/job-sanitizer";
 
 export const dynamic = "force-dynamic";
+
+async function verifyProductionEmailOwnership(
+  request: Request,
+  normalizedEmail: string
+): Promise<boolean> {
+  if (process.env.NODE_ENV !== "production") return true;
+  const { ownedClerkEmails, verifiedSessionEmail } = await resolveVerifiedRequestAuth(request);
+  return ownedClerkEmails.has(normalizedEmail) || verifiedSessionEmail === normalizedEmail;
+}
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const email = searchParams.get("email");
 
-  if (!email) {
+  if (!email || typeof email !== "string" || !email.trim()) {
     return NextResponse.json({ error: "Email query parameter is required" }, { status: 400 });
   }
 
   const normEmail = email.toLowerCase().trim();
+  if (!(await verifyProductionEmailOwnership(request, normEmail))) {
+    return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+  }
+
   const pass = await getActiveCandidatePass(normEmail);
   const profile = await getUserProfileByEmail(normEmail);
 
   const isPro = Boolean((pass && pass.status === "active") || profile?.is_pro);
-  const targetRoles = pass?.target_roles?.length
+  const rawTargetRoles = pass?.selected_categories?.length
+    ? pass.selected_categories
+    : pass?.target_roles?.length
     ? pass.target_roles
     : profile?.target_roles || [];
+  const normalizedCategories = normalizeCategoryIds(rawTargetRoles);
+  const targetRoles = normalizedCategories.length > 0 ? normalizedCategories : rawTargetRoles;
   const minSalary = pass?.min_salary || profile?.min_salary || 0;
   const preferredLocation = pass?.preferred_location || profile?.preferred_location || "Worldwide";
   const lastDigestSentAt = pass?.last_digest_sent_at || profile?.last_digest_sent_at || null;
@@ -46,6 +65,7 @@ export async function GET(request: Request) {
     {
       email: normEmail,
       target_roles: targetRoles,
+      selected_categories: normalizedCategories,
       min_salary: minSalary,
       preferred_location: preferredLocation,
       is_pro: isPro,
@@ -58,8 +78,10 @@ export async function GET(request: Request) {
     success: true,
     email: normEmail,
     isPro,
+    selectedCategories: normalizedCategories,
     preferences: {
       target_roles: targetRoles,
+      selected_categories: normalizedCategories,
       min_salary: minSalary,
       preferred_location: preferredLocation,
       last_digest_sent_at: lastDigestSentAt,
@@ -72,15 +94,29 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  let body: Record<string, unknown>;
   try {
-    const body = await request.json();
+    const parsed: unknown = await request.json();
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid request body" }, { status: 400 });
+    }
+    body = parsed as Record<string, unknown>;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  try {
     const { email, target_roles, min_salary, preferred_location, action } = body;
 
-    if (!email) {
-      return NextResponse.json({ error: "Email is required" }, { status: 400 });
+    if (typeof email !== "string" || !email.trim()) {
+      return NextResponse.json({ error: "A valid email string is required" }, { status: 400 });
     }
 
     const normEmail = email.toLowerCase().trim();
+    if (!(await verifyProductionEmailOwnership(request, normEmail))) {
+      return NextResponse.json({ error: "Authentication required" }, { status: 401 });
+    }
+
     const pass = await getActiveCandidatePass(normEmail);
     const profile = await getUserProfileByEmail(normEmail);
 
@@ -97,9 +133,22 @@ export async function POST(request: Request) {
 
       const prefs = {
         email: normEmail,
-        target_roles: target_roles || pass?.target_roles || profile?.target_roles || [],
-        min_salary: min_salary !== undefined ? Number(min_salary) : pass?.min_salary || profile?.min_salary || 0,
-        preferred_location: preferred_location || pass?.preferred_location || profile?.preferred_location || "Worldwide",
+        target_roles:
+          (Array.isArray(target_roles) ? (target_roles as string[]) : undefined) ||
+          pass?.target_roles ||
+          profile?.target_roles ||
+          [],
+        min_salary:
+          min_salary !== undefined && min_salary !== null && min_salary !== ""
+            ? Number(min_salary)
+            : pass?.min_salary || profile?.min_salary || 0,
+        preferred_location:
+          (typeof preferred_location === "string" && preferred_location.trim()
+            ? preferred_location.trim()
+            : undefined) ||
+          pass?.preferred_location ||
+          profile?.preferred_location ||
+          "Worldwide",
         last_digest_sent_at: pass?.last_digest_sent_at || profile?.last_digest_sent_at || null,
         is_pro: true,
       };
@@ -116,34 +165,60 @@ export async function POST(request: Request) {
     }
 
     // Save updated preferences
-    const roles = Array.isArray(target_roles) ? target_roles : [];
-    const salary = Number(min_salary) || 0;
-    const location = preferred_location || "Worldwide";
+    const rawInputs = Array.isArray(body.selectedCategories)
+      ? (body.selectedCategories as string[])
+      : Array.isArray(body.selected_categories)
+      ? (body.selected_categories as string[])
+      : Array.isArray(body.targetRoles)
+      ? (body.targetRoles as string[])
+      : Array.isArray(target_roles)
+      ? (target_roles as string[])
+      : [];
+    const normalizedCategories = normalizeCategoryIds(rawInputs);
+    const roles = normalizedCategories.length > 0 ? normalizedCategories : rawInputs;
+
+    const hasMinSalary = min_salary !== undefined && min_salary !== null && min_salary !== "";
+    const parsedSalary = hasMinSalary ? Number(min_salary) : undefined;
+    const validSalary =
+      parsedSalary !== undefined && Number.isFinite(parsedSalary) ? parsedSalary : undefined;
+    const hasPreferredLocation =
+      typeof preferred_location === "string" && preferred_location.trim().length > 0;
+    const validLocation = hasPreferredLocation ? preferred_location.trim() : undefined;
+
+    const resolvedSalary = validSalary ?? profile?.min_salary ?? pass?.min_salary ?? 0;
+    const resolvedLocation =
+      validLocation ?? profile?.preferred_location ?? pass?.preferred_location ?? "Worldwide";
 
     if (pass) {
       await updateCandidatePassPreferences(normEmail, {
+        selected_categories: normalizedCategories,
         target_roles: roles,
-        min_salary: salary,
-        preferred_location: location,
+        ...(validSalary !== undefined ? { min_salary: validSalary } : {}),
+        ...(validLocation !== undefined ? { preferred_location: validLocation } : {}),
       });
     }
 
-    if (profile) {
-      await saveUserProfile({
-        clerk_user_id: profile.clerk_user_id,
-        target_roles: roles,
-        min_salary: salary,
-        preferred_location: location,
-      });
-    }
+    const profileId =
+      profile?.clerk_user_id ||
+      `usr_email_${Buffer.from(normEmail).toString("base64url").slice(0, 24)}`;
+    await saveUserProfile({
+      clerk_user_id: profileId,
+      email: normEmail,
+      target_roles: roles,
+      ...(validSalary !== undefined ? { min_salary: validSalary } : {}),
+      ...(validLocation !== undefined ? { preferred_location: validLocation } : {}),
+      onboarding_completed: profile?.onboarding_completed ?? false,
+    });
 
     return NextResponse.json({
       success: true,
       message: "Preferences updated. You will receive matching jobs every 3 days.",
+      selectedCategories: normalizedCategories,
       preferences: {
         target_roles: roles,
-        min_salary: salary,
-        preferred_location: location,
+        selected_categories: normalizedCategories,
+        min_salary: resolvedSalary,
+        preferred_location: resolvedLocation,
         interval_days: 3,
       },
     });

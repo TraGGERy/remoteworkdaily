@@ -18,6 +18,195 @@ export const ROLE_CATEGORIES: TagCategory[] = [
   { id: "tasks", label: "Tasks & Gigs", icon: "⚡", tag: "tasks" },
 ];
 
+const CANONICAL_CATEGORY_IDS = new Set(
+  ROLE_CATEGORIES.filter((c) => c.id !== "all").map((c) => c.id)
+);
+
+const CATEGORY_ALIAS_MAP: Record<string, string> = {
+  dev: "dev",
+  developer: "dev",
+  developers: "dev",
+  "software developer": "dev",
+  "software engineer": "dev",
+  software: "dev",
+  engineering: "dev",
+  engineer: "dev",
+  frontend: "dev",
+  "front-end": "dev",
+  backend: "dev",
+  "back-end": "dev",
+  fullstack: "dev",
+  "full-stack": "dev",
+  "full stack": "dev",
+  web: "dev",
+  mobile: "dev",
+  ai: "dev",
+  "ai / ml": "dev",
+  "ai & machine learning": "dev",
+  "machine learning": "dev",
+  ml: "dev",
+  data: "dev",
+  "data science": "dev",
+  "data scientist": "dev",
+  design: "design",
+  designer: "design",
+  designers: "design",
+  ui: "design",
+  ux: "design",
+  "ui/ux": "design",
+  "product design": "design",
+  "product designer": "design",
+  "graphic designer": "design",
+  creative: "design",
+  marketing: "marketing",
+  growth: "marketing",
+  seo: "marketing",
+  content: "marketing",
+  copywriter: "marketing",
+  "social media": "marketing",
+  exec: "exec",
+  executive: "exec",
+  leadership: "exec",
+  director: "exec",
+  vp: "exec",
+  "c-level": "exec",
+  sales: "sales",
+  "sales & bd": "sales",
+  "business development": "sales",
+  bd: "sales",
+  sdr: "sales",
+  bdr: "sales",
+  "account executive": "sales",
+  support: "support",
+  "customer support": "support",
+  "customer service": "support",
+  "customer success": "support",
+  ops: "ops",
+  "ops & devops": "ops",
+  devops: "ops",
+  operations: "ops",
+  product: "ops",
+  "product manager": "ops",
+  "project manager": "ops",
+  sre: "ops",
+  sysadmin: "ops",
+  cloud: "ops",
+  infrastructure: "ops",
+  finance: "finance",
+  accounting: "finance",
+  accountant: "finance",
+  fintech: "finance",
+  tax: "finance",
+  audit: "finance",
+  farming: "farming",
+  "farming & agriculture": "farming",
+  agriculture: "farming",
+  agronomy: "farming",
+  trades: "trades",
+  "trades & operations": "trades",
+  logistics: "trades",
+  "supply chain": "trades",
+  manufacturing: "trades",
+  construction: "trades",
+  education: "education",
+  teaching: "education",
+  teacher: "education",
+  tutoring: "education",
+  edtech: "education",
+  medical: "medical",
+  "medical & health": "medical",
+  health: "medical",
+  healthcare: "medical",
+  nursing: "medical",
+  nurse: "medical",
+  clinical: "medical",
+  hospitality: "hospitality",
+  "hospitality & food": "hospitality",
+  food: "hospitality",
+  travel: "hospitality",
+  tourism: "hospitality",
+  tasks: "tasks",
+  task: "tasks",
+  "tasks & gigs": "tasks",
+  gig: "tasks",
+  gigs: "tasks",
+  bounty: "tasks",
+  bounties: "tasks",
+  microtasks: "tasks",
+};
+
+/**
+ * Normalizes category IDs, display labels, and common role aliases into canonical
+ * ROLE_CATEGORIES IDs (excluding "all"), preserving order and removing duplicates.
+ */
+export function normalizeCategoryIds(inputs: readonly string[] | string | null | undefined): string[] {
+  const list = Array.isArray(inputs)
+    ? inputs
+    : typeof inputs === "string"
+    ? inputs.split(",")
+    : [];
+
+  const normalized: string[] = [];
+  const seen = new Set<string>();
+
+  for (const raw of list) {
+    if (typeof raw !== "string") continue;
+    const cleaned = raw.trim().toLowerCase();
+    if (!cleaned || cleaned === "all" || cleaned === "all jobs") continue;
+
+    let resolved: string | undefined;
+    if (CANONICAL_CATEGORY_IDS.has(cleaned)) {
+      resolved = cleaned;
+    } else if (CATEGORY_ALIAS_MAP[cleaned]) {
+      resolved = CATEGORY_ALIAS_MAP[cleaned];
+    } else {
+      const catMatch = ROLE_CATEGORIES.find(
+        (c) =>
+          c.id !== "all" &&
+          (c.label.toLowerCase() === cleaned || c.tag.toLowerCase() === cleaned)
+      );
+      if (catMatch) {
+        resolved = catMatch.id;
+      } else if (/(developer|software|engineer|coding|fullstack|full-stack|frontend|backend|ai\b|machine learning|data scien)/i.test(cleaned)) {
+        resolved = "dev";
+      } else if (/(designer|design|ui\/ux|ux|ui|graphic)/i.test(cleaned)) {
+        resolved = "design";
+      } else if (/(marketing|seo|growth|copywriter|content)/i.test(cleaned)) {
+        resolved = "marketing";
+      } else if (/(executive|director|vp|chief|c-level)/i.test(cleaned)) {
+        resolved = "exec";
+      } else if (/(sales|account exec|sdr|bdr|business dev)/i.test(cleaned)) {
+        resolved = "sales";
+      } else if (/(support|customer service|customer success)/i.test(cleaned)) {
+        resolved = "support";
+      } else if (/(devops|ops|operations|project manager|product manager|product|sre|sysadmin)/i.test(cleaned)) {
+        resolved = "ops";
+      } else if (/(finance|accountant|accounting|tax|audit)/i.test(cleaned)) {
+        resolved = "finance";
+      } else if (/(farm|agricult|agronom)/i.test(cleaned)) {
+        resolved = "farming";
+      } else if (/(trade|logistic|supply chain|manufactur)/i.test(cleaned)) {
+        resolved = "trades";
+      } else if (/(educat|teacher|tutor|instructor)/i.test(cleaned)) {
+        resolved = "education";
+      } else if (/(medic|health|nurse|clinical|doctor)/i.test(cleaned)) {
+        resolved = "medical";
+      } else if (/(hospitality|food|chef|hotel|travel)/i.test(cleaned)) {
+        resolved = "hospitality";
+      } else if (/(task|gig|bounty|rlhf|ugc)/i.test(cleaned)) {
+        resolved = "tasks";
+      }
+    }
+
+    if (resolved && CANONICAL_CATEGORY_IDS.has(resolved) && !seen.has(resolved)) {
+      seen.add(resolved);
+      normalized.push(resolved);
+    }
+  }
+
+  return normalized;
+}
+
 export const POPULAR_TAGS = [
   "Agriculture",
   "Farming",

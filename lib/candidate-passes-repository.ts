@@ -63,25 +63,36 @@ export function getPassExpirationInfo(
 
 const DATA_FILE = path.join(process.cwd(), "data", "candidate-passes.json");
 let memoryCache: Map<string, CandidatePassRecord> | null = null;
+let lastLoadedMtimeMs = 0;
 
 function ensureCache(): Map<string, CandidatePassRecord> {
-  if (memoryCache) return memoryCache;
-
-  memoryCache = new Map();
   try {
     if (fs.existsSync(DATA_FILE)) {
+      const mtimeMs = fs.statSync(DATA_FILE).mtimeMs;
+      if (memoryCache && mtimeMs === lastLoadedMtimeMs) {
+        return memoryCache;
+      }
+      const nextCache = new Map<string, CandidatePassRecord>();
       const content = fs.readFileSync(DATA_FILE, "utf-8");
       const records = JSON.parse(content) as CandidatePassRecord[];
       if (Array.isArray(records)) {
         for (const r of records) {
           if (r.email) {
-            memoryCache.set(r.email.toLowerCase().trim(), r);
+            nextCache.set(r.email.toLowerCase().trim(), r);
           }
         }
       }
+      memoryCache = nextCache;
+      lastLoadedMtimeMs = mtimeMs;
+      return memoryCache;
     }
   } catch (err) {
     console.warn("[Candidate Passes] Could not read local passes file:", err);
+  }
+
+  if (!memoryCache || lastLoadedMtimeMs !== 0) {
+    memoryCache = new Map();
+    lastLoadedMtimeMs = 0;
   }
   return memoryCache;
 }
@@ -93,6 +104,7 @@ function persistToDisk() {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const array = Array.from(memoryCache.values());
     fs.writeFileSync(DATA_FILE, JSON.stringify(array, null, 2), "utf-8");
+    lastLoadedMtimeMs = fs.statSync(DATA_FILE).mtimeMs;
   } catch (err) {
     console.warn("[Candidate Passes] Could not persist passes to disk:", err);
   }

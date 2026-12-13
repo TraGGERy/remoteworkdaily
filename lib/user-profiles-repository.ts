@@ -33,25 +33,36 @@ export interface UserProfile {
 
 const DATA_FILE = path.join(process.cwd(), "data", "user-profiles.json");
 let memoryCache: Map<string, UserProfile> | null = null;
+let lastLoadedMtimeMs = 0;
 
 function ensureCache(): Map<string, UserProfile> {
-  if (memoryCache) return memoryCache;
-
-  memoryCache = new Map();
   try {
     if (fs.existsSync(DATA_FILE)) {
+      const mtimeMs = fs.statSync(DATA_FILE).mtimeMs;
+      if (memoryCache && mtimeMs === lastLoadedMtimeMs) {
+        return memoryCache;
+      }
+      const nextCache = new Map<string, UserProfile>();
       const content = fs.readFileSync(DATA_FILE, "utf-8");
       const records = JSON.parse(content) as UserProfile[];
       if (Array.isArray(records)) {
         for (const r of records) {
           if (r.clerk_user_id) {
-            memoryCache.set(r.clerk_user_id, r);
+            nextCache.set(r.clerk_user_id, r);
           }
         }
       }
+      memoryCache = nextCache;
+      lastLoadedMtimeMs = mtimeMs;
+      return memoryCache;
     }
   } catch (err) {
     console.warn("[User Profiles] Could not read local profiles file:", err);
+  }
+
+  if (!memoryCache || lastLoadedMtimeMs !== 0) {
+    memoryCache = new Map();
+    lastLoadedMtimeMs = 0;
   }
   return memoryCache;
 }
@@ -63,6 +74,7 @@ function persistToDisk() {
     if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
     const array = Array.from(memoryCache.values());
     fs.writeFileSync(DATA_FILE, JSON.stringify(array, null, 2), "utf-8");
+    lastLoadedMtimeMs = fs.statSync(DATA_FILE).mtimeMs;
   } catch (err) {
     console.warn("[User Profiles] Could not persist profiles to disk:", err);
   }
@@ -145,13 +157,34 @@ export async function saveUserProfile(
   profileData: Partial<UserProfile> & { clerk_user_id: string }
 ): Promise<UserProfile> {
   const cache = ensureCache();
-  const existing = cache.get(profileData.clerk_user_id);
+  let existing = cache.get(profileData.clerk_user_id);
+
+  const normEmail = profileData.email ? profileData.email.toLowerCase().trim() : undefined;
+  if (normEmail) {
+    const duplicateKeys: string[] = [];
+    for (const [key, prof] of cache.entries()) {
+      if (
+        key !== profileData.clerk_user_id &&
+        prof.email &&
+        prof.email.toLowerCase().trim() === normEmail
+      ) {
+        if (!existing) {
+          existing = prof;
+        }
+        duplicateKeys.push(key);
+      }
+    }
+    for (const dupKey of duplicateKeys) {
+      cache.delete(dupKey);
+    }
+  }
+
   const now = new Date().toISOString();
 
   const merged: UserProfile = {
     id: existing?.id || `usr_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
     clerk_user_id: profileData.clerk_user_id,
-    email: profileData.email ?? existing?.email,
+    email: normEmail ?? existing?.email,
     work_type: profileData.work_type ?? existing?.work_type ?? "100% Remote Anywhere",
     work_arrangement: profileData.work_arrangement ?? existing?.work_arrangement ?? "remote_global",
     target_roles: profileData.target_roles ?? existing?.target_roles ?? [],
@@ -215,6 +248,42 @@ export async function saveUserProfile(
   }
 
   return merged;
+}
+
+/**
+ * Removes matching user profile records by email or Clerk user ID from memory cache,
+ * persistent disk store, and Supabase user_profiles.
+ */
+export async function deleteUserProfile(emailOrClerkId: string): Promise<boolean> {
+  if (!emailOrClerkId) return false;
+  const trimmed = emailOrClerkId.trim();
+  const norm = trimmed.toLowerCase();
+  const cache = ensureCache();
+
+  for (const [key, prof] of cache.entries()) {
+    const profEmail = prof.email ? prof.email.toLowerCase().trim() : "";
+    if (key === trimmed || key.toLowerCase() === norm || (profEmail && profEmail === norm)) {
+      cache.delete(key);
+    }
+  }
+  persistToDisk();
+
+  if (isSupabaseConfigured()) {
+    const sb = getSupabaseClient();
+    if (sb) {
+      try {
+        if (norm.includes("@")) {
+          await sb.from("user_profiles").delete().ilike("email", norm);
+        } else {
+          await sb.from("user_profiles").delete().eq("clerk_user_id", trimmed);
+        }
+      } catch (err) {
+        console.warn("[User Profiles] Supabase delete notice:", err);
+      }
+    }
+  }
+
+  return true;
 }
 
 /**

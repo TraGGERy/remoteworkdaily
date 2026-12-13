@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Job } from "@/lib/types";
+import { ROLE_CATEGORIES, normalizeCategoryIds } from "@/lib/constants";
 import { formatSalary, timeAgo } from "@/lib/utils";
 import {
   TrackedJob,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/candidate-tracker";
 import { useSubscription } from "@/components/auth/subscription-context";
 import { useAppAuth } from "@/components/auth/auth-provider";
+import { fetchUnmaskedJobById } from "@/components/job-board/company-name-gate";
 import {
   Briefcase,
   Bookmark,
@@ -38,9 +40,16 @@ import {
   Sparkles,
   Award,
   MessageSquare,
+  Lock,
+  LogOut,
+  UserCheck,
+  KeyRound,
 } from "lucide-react";
 
 type DashboardTab = "tracker" | "subscription" | "settings" | "employer";
+
+const SELECTABLE_CATEGORIES = ROLE_CATEGORIES.filter((c) => c.id !== "all");
+const MASKED_COMPANY_VALUES = new Set(["", "hidden company", "verified employer", "•••••• ••••"]);
 
 const TRACKER_STATUS_META: Record<
   ApplicationStatus,
@@ -77,23 +86,47 @@ export default function DashboardPage() {
   const router = useRouter();
   const {
     isSignedIn,
+    isOnboardingCompleted,
+    isLoading,
     userEmail,
     hasActiveSubscription,
     subscriptionPlan,
     passDaysRemaining,
+    selectedCategories,
+    updateSelectedCategories,
     cancelSubscription,
     deleteAccount,
     openUpgradeModal,
     refreshSubscription,
+    signOutSession,
+    simulateSubscription,
   } = useSubscription();
 
   const { isConfigured } = useAppAuth();
 
   const [activeTab, setActiveTab] = useState<DashboardTab>("tracker");
 
+  // Unauthenticated Preview Restore Pass State
+  const [restoreEmail, setRestoreEmail] = useState("");
+  const [isRestoring, setIsRestoring] = useState(false);
+  const [restoreMessage, setRestoreMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
   // Saved Jobs & Application Tracker State
   const [trackedJobs, setTrackedJobs] = useState<TrackedJob[]>([]);
   const [trackerFilter, setTrackerFilter] = useState<"all" | ApplicationStatus>("all");
+  const [hydratedJobsMap, setHydratedJobsMap] = useState<Record<string, Job>>({});
+  const hydratedAttemptedRef = useRef<Set<string>>(new Set());
+
+  // Redirect State (b): Signed-In, Not Onboarded -> /onboarding
+  useEffect(() => {
+    if (isLoading) return;
+    if (isSignedIn && !isOnboardingCompleted) {
+      router.replace("/onboarding");
+    }
+  }, [isLoading, isSignedIn, isOnboardingCompleted, router]);
 
   useEffect(() => {
     const syncTracker = () => setTrackedJobs(getTrackedJobs());
@@ -105,6 +138,57 @@ export default function DashboardPage() {
       window.removeEventListener("storage", syncTracker);
     };
   }, []);
+
+  // Re-hydrate saved tracker jobs with real company names & applyUrls when paid access is active
+  useEffect(() => {
+    if (!hasActiveSubscription || trackedJobs.length === 0) return;
+
+    const jobsToHydrate = trackedJobs.filter((item) => {
+      const normalizedCompany = (item.company || "").trim().toLowerCase();
+      const needsCompany = MASKED_COMPANY_VALUES.has(normalizedCompany);
+      const needsUrl = !item.applyUrl || item.applyUrl === "#unlock-company";
+      return (needsCompany || needsUrl) && !hydratedAttemptedRef.current.has(item.jobId);
+    });
+
+    if (jobsToHydrate.length === 0) return;
+
+    let cancelled = false;
+    jobsToHydrate.forEach((item) => {
+      hydratedAttemptedRef.current.add(item.jobId);
+      fetchUnmaskedJobById(item.jobId).then((resolved) => {
+        if (cancelled || !resolved) return;
+        setHydratedJobsMap((prev) => ({ ...prev, [item.jobId]: resolved }));
+        // Also persist unmasked fields into localStorage tracker
+        if (typeof window !== "undefined") {
+          try {
+            const raw = window.localStorage.getItem("rwd_candidate_job_tracker_v1");
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) {
+                const updated = parsed.map((entry: TrackedJob) =>
+                  entry.jobId === item.jobId
+                    ? {
+                        ...entry,
+                        company: resolved.company || entry.company,
+                        applyUrl: resolved.applyUrl || entry.applyUrl,
+                        slug: resolved.slug || entry.slug,
+                      }
+                    : entry
+                );
+                window.localStorage.setItem("rwd_candidate_job_tracker_v1", JSON.stringify(updated));
+              }
+            }
+          } catch {
+            // ignore storage errors
+          }
+        }
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hasActiveSubscription, trackedJobs]);
 
   const handleTrackerStatusChange = (jobId: string, status: ApplicationStatus) => {
     setTrackedJobs(updateJobStatus(jobId, status));
@@ -150,18 +234,44 @@ export default function DashboardPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
-  // Settings State
+  // Settings & Canonical Categories State
   const [dailyDigest, setDailyDigest] = useState(true);
   const [instantAlerts, setInstantAlerts] = useState(true);
   const [settingsSaved, setSettingsSaved] = useState(false);
 
-  // 3-Day Pro Curated Digest State
-  const [selectedRoles, setSelectedRoles] = useState<string[]>(["Developer", "Marketing"]);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(() => {
+    if (selectedCategories && selectedCategories.length > 0) {
+      return normalizeCategoryIds(selectedCategories);
+    }
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("rwd_selected_categories");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return normalizeCategoryIds(parsed);
+          }
+        }
+      } catch {}
+    }
+    return ["dev", "marketing"];
+  });
   const [lastDigestSent, setLastDigestSent] = useState<string | null>(null);
-  const [nextDigestDue, setNextDigestDue] = useState<string | null>(null);
   const [digestMatchCount, setDigestMatchCount] = useState<number>(0);
   const [isSendingTestDigest, setIsSendingTestDigest] = useState(false);
   const [testDigestStatus, setTestDigestStatus] = useState<string | null>(null);
+
+  // Keep category selection synced with SubscriptionContext when it resolves
+  useEffect(() => {
+    if (selectedCategories && selectedCategories.length > 0) {
+      const normalized = normalizeCategoryIds(selectedCategories);
+      if (normalized.length > 0) {
+        setTimeout(() => {
+          setSelectedCategoryIds(normalized);
+        }, 0);
+      }
+    }
+  }, [selectedCategories]);
 
   // Initialize employer email from user context or localStorage
   useEffect(() => {
@@ -177,7 +287,7 @@ export default function DashboardPage() {
 
   // Fetch real employer jobs when employerEmail changes
   useEffect(() => {
-    if (!employerEmail) {
+    if (!employerEmail || !isSignedIn) {
       setTimeout(() => {
         setJobs([]);
         setTotalViews(0);
@@ -207,7 +317,7 @@ export default function DashboardPage() {
         setJobs([]);
       })
       .finally(() => setLoadingJobs(false));
-  }, [employerEmail]);
+  }, [employerEmail, isSignedIn]);
 
   const handleLookupEmail = (e: React.FormEvent) => {
     e.preventDefault();
@@ -219,34 +329,128 @@ export default function DashboardPage() {
 
   const activeCandidateEmail =
     userEmail ||
-    employerEmail ||
-    emailInput ||
     (typeof window !== "undefined" ? localStorage.getItem("remotework_user_email") || "" : "");
 
   // Load 3-day digest preferences for active candidate
   useEffect(() => {
-    if (!activeCandidateEmail || !activeCandidateEmail.includes("@")) return;
+    if (!isSignedIn || !activeCandidateEmail || !activeCandidateEmail.includes("@")) return;
     fetch(`/api/user/digest-preferences?email=${encodeURIComponent(activeCandidateEmail.trim())}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.preferences) {
-          if (Array.isArray(data.preferences.target_roles) && data.preferences.target_roles.length > 0) {
-            setSelectedRoles(data.preferences.target_roles);
+          const incoming =
+            Array.isArray(data.selectedCategories) && data.selectedCategories.length > 0
+              ? data.selectedCategories
+              : Array.isArray(data.preferences.selected_categories) &&
+                data.preferences.selected_categories.length > 0
+              ? data.preferences.selected_categories
+              : Array.isArray(data.preferences.target_roles) &&
+                data.preferences.target_roles.length > 0
+              ? data.preferences.target_roles
+              : [];
+          const normalized = normalizeCategoryIds(incoming);
+          if (normalized.length > 0) {
+            setSelectedCategoryIds(normalized);
+            try {
+              localStorage.setItem("rwd_selected_categories", JSON.stringify(normalized));
+            } catch {}
           }
           setLastDigestSent(data.preferences.last_digest_sent_at || null);
-          setNextDigestDue(data.preferences.next_digest_at || null);
           setDigestMatchCount(data.preferences.matching_jobs_count || 0);
         }
       })
       .catch((err) => console.error("Error loading digest preferences:", err));
-  }, [activeCandidateEmail]);
+  }, [isSignedIn, activeCandidateEmail]);
 
-  const toggleTargetRole = (role: string) => {
-    setSelectedRoles((prev) => {
-      const exists = prev.includes(role);
-      const updated = exists ? prev.filter((r) => r !== role) : [...prev, role];
-      return updated.length > 0 ? updated : [role]; // keep at least 1 role
+  const toggleCategory = (categoryId: string) => {
+    setSelectedCategoryIds((prev) => {
+      const exists = prev.includes(categoryId);
+      const updated = exists ? prev.filter((id) => id !== categoryId) : [...prev, categoryId];
+      return updated.length > 0 ? updated : [categoryId];
     });
+  };
+
+  const handleRestoreAccess = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanEmail = restoreEmail.trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setRestoreMessage({ type: "error", text: "Please enter a valid email address." });
+      return;
+    }
+
+    setIsRestoring(true);
+    setRestoreMessage(null);
+    try {
+      const sessionRes = await fetch("/api/user/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+
+      const sessionData: {
+        success?: boolean;
+        onboardingCompleted?: boolean;
+        hasActiveSubscription?: boolean;
+        selectedCategories?: string[];
+        error?: string;
+      } = await sessionRes.json().catch(() => ({}));
+
+      if (!sessionRes.ok) {
+        setRestoreMessage({
+          type: "error",
+          text:
+            sessionRes.status === 401 || sessionRes.status === 403
+              ? "Please sign in with your Clerk account first to verify your email and restore access."
+              : sessionData.error ||
+                "Unable to restore access for that email. Please sign in or start onboarding.",
+        });
+        return;
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.setItem("remotework_user_email", cleanEmail);
+        if (sessionData.onboardingCompleted) {
+          localStorage.setItem("rwd_onboarding_completed", "true");
+          sessionStorage.setItem("rwd_onboarding_completed", "true");
+          document.cookie =
+            "rwd_onboarding_completed=true; path=/; max-age=31536000; SameSite=Lax";
+        }
+        if (
+          Array.isArray(sessionData.selectedCategories) &&
+          sessionData.selectedCategories.length > 0
+        ) {
+          localStorage.setItem(
+            "rwd_selected_categories",
+            JSON.stringify(normalizeCategoryIds(sessionData.selectedCategories))
+          );
+        }
+        if (sessionData.hasActiveSubscription) {
+          simulateSubscription(true, "monthly");
+        } else {
+          localStorage.removeItem("remotework_active_subscription");
+        }
+      }
+
+      await refreshSubscription();
+      setRestoreMessage({
+        type: "success",
+        text: sessionData.hasActiveSubscription
+          ? "Active Direct ATS Pass restored! Unlocking your account..."
+          : "Account session restored! Redirecting...",
+      });
+
+      if (!sessionData.onboardingCompleted) {
+        router.push("/onboarding");
+      }
+    } catch {
+      setRestoreMessage({
+        type: "error",
+        text: "Network error while restoring access. Please try again.",
+      });
+    } finally {
+      setIsRestoring(false);
+    }
   };
 
   const handleSendTestDigest = async () => {
@@ -262,16 +466,21 @@ export default function DashboardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: activeCandidateEmail,
-          target_roles: selectedRoles,
+          selectedCategories: selectedCategoryIds,
+          target_roles: selectedCategoryIds,
           action: "send_test_digest",
         }),
       });
       const data = await res.json();
       if (data.success) {
-        setTestDigestStatus(`Digest successfully delivered to ${activeCandidateEmail} (${data.jobsCount || 0} matching jobs)!`);
+        setTestDigestStatus(
+          `Digest successfully delivered to ${activeCandidateEmail} (${data.jobsCount || 0} matching jobs)!`
+        );
         setLastDigestSent(new Date().toISOString());
       } else {
-        setTestDigestStatus(`Notice: ${data.error || data.message || "Failed to dispatch digest."}`);
+        setTestDigestStatus(
+          `Notice: ${data.error || data.message || "Failed to dispatch digest."}`
+        );
       }
     } catch (err) {
       console.error(err);
@@ -350,7 +559,6 @@ export default function DashboardPage() {
     }
   };
 
-
   const handleOpenStripePortal = async () => {
     const email = userEmail || employerEmail || localStorage.getItem("remotework_user_email");
     if (!email) {
@@ -380,23 +588,46 @@ export default function DashboardPage() {
 
   const handleSaveSettings = async (e: React.FormEvent) => {
     e.preventDefault();
+    const normalized = normalizeCategoryIds(selectedCategoryIds);
+    await updateSelectedCategories(normalized);
+
     if (activeCandidateEmail && activeCandidateEmail.includes("@")) {
       try {
-        await fetch("/api/user/digest-preferences", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            email: activeCandidateEmail,
-            target_roles: selectedRoles,
-          }),
-        });
+        const res = await fetch(
+          `/api/user/digest-preferences?email=${encodeURIComponent(activeCandidateEmail.trim())}`
+        );
+        if (res.ok) {
+          const data = await res.json();
+          if (data.preferences?.matching_jobs_count !== undefined) {
+            setDigestMatchCount(data.preferences.matching_jobs_count);
+          }
+        }
       } catch (err) {
-        console.error("Error saving digest preferences:", err);
+        console.error("Error refreshing digest match count:", err);
       }
     }
+
     setSettingsSaved(true);
     setTimeout(() => setSettingsSaved(false), 2500);
   };
+
+  const handleSignOut = async () => {
+    await signOutSession();
+    const win = window as unknown as { Clerk?: { signOut: () => Promise<void> } };
+    if (typeof window !== "undefined" && win.Clerk) {
+      try {
+        await win.Clerk.signOut();
+      } catch {
+        // ignore
+      }
+    }
+    router.push("/");
+  };
+
+  const browseCategoriesHref =
+    selectedCategoryIds.length > 0
+      ? `/?categories=${encodeURIComponent(selectedCategoryIds.join(","))}`
+      : "/";
 
   const planNameFormatted =
     subscriptionPlan === "starter"
@@ -409,10 +640,216 @@ export default function DashboardPage() {
       ? "Monthly Pro ($9.99/month)"
       : "Active Candidate Pass";
 
+  // Loading guard while auth/subscription settles
+  if (isLoading) {
+    return (
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-16 text-center space-y-3">
+        <RefreshCw className="w-6 h-6 animate-spin text-[#FF4742] mx-auto" />
+        <p className="text-sm font-semibold text-neutral-500 dark:text-neutral-400">
+          Loading your account dashboard...
+        </p>
+      </div>
+    );
+  }
+
+  // State (b): Signed-In, Not Onboarded -> redirect to mandatory onboarding
+  if (isSignedIn && !isOnboardingCompleted) {
+    return (
+      <div className="max-w-xl mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center">
+          <Sparkles className="w-6 h-6" />
+        </div>
+        <h1 className="text-xl font-black text-neutral-900 dark:text-white">
+          Finishing your personalized job setup...
+        </h1>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          Select your job categories in our quick 60-second onboarding before managing your account.
+        </p>
+        <Link
+          href="/onboarding"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-blue-600 text-white hover:bg-blue-700 transition-colors"
+        >
+          <span>Continue to Onboarding &rarr;</span>
+        </Link>
+      </div>
+    );
+  }
+
+  // State (a): Unauthenticated Visitor -> Conversion-focused Account Management Preview (No hard login wall)
+  if (!isSignedIn) {
+    return (
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
+        <div>
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-900 dark:hover:text-white mb-4 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back to remote jobs</span>
+          </Link>
+
+          <div className="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-gradient-to-br from-white via-neutral-50 to-red-50/40 dark:from-neutral-900 dark:via-neutral-900 dark:to-red-950/20 p-6 sm:p-10 shadow-sm space-y-6">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+              <div className="space-y-3 max-w-2xl">
+                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-black uppercase tracking-wider">
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Account Management Preview</span>
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-black text-neutral-900 dark:text-white tracking-tight leading-tight">
+                  Your Personal Direct ATS Career Hub
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
+                  Complete quick onboarding to save your target job categories, track saved &amp; applied roles, and unlock every blurred company name from $3.99/week.
+                </p>
+              </div>
+
+              <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
+                <Link
+                  href="/onboarding"
+                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-black bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/20 transition-all"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Get Matched &amp; Start Onboarding &rarr;</span>
+                </Link>
+                <div className="flex items-center gap-2">
+                  <Link
+                    href="/sign-up"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 transition-opacity"
+                  >
+                    <span>Sign Up Free</span>
+                  </Link>
+                  <Link
+                    href="/sign-in"
+                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                  >
+                    <span>Sign In</span>
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Preview Grid: What Members Unlock */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Card 1: Direct Company Names Preview */}
+          <div className="p-6 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-black uppercase tracking-wider text-[#FF4742]">
+                Direct ATS Access
+              </span>
+              <button
+                type="button"
+                onClick={openUpgradeModal}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 hover:bg-[#FF4742] hover:text-white transition-colors cursor-pointer"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Unlock Companies</span>
+              </button>
+            </div>
+            <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
+              Reveal Every Blurred Company &amp; Hiring Link
+            </h2>
+            <div className="p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-sm text-neutral-900 dark:text-white">
+                  Senior Staff Software Engineer
+                </span>
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                  $175k - $220k
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-xs text-neutral-500">
+                <span className="font-semibold blur-[5px] select-none">Verified Employer</span>
+                <button
+                  type="button"
+                  onClick={openUpgradeModal}
+                  className="text-[11px] font-black text-[#FF4742] hover:underline cursor-pointer"
+                >
+                  Upgrade to unlock &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Card 2: Interactive Category Stream Preview */}
+          <div className="p-6 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm space-y-4">
+            <span className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
+              Curated Category Preferences
+            </span>
+            <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
+              Pick Your Job Categories &amp; Browse Latest Daily Roles
+            </h2>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Jump directly into today&apos;s newest remote postings or save your categories during onboarding:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {SELECTABLE_CATEGORIES.slice(0, 8).map((cat) => (
+                <Link
+                  key={cat.id}
+                  href={`/?categories=${encodeURIComponent(cat.id)}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#FF4742] hover:text-[#FF4742] transition-colors"
+                >
+                  <span>{cat.icon}</span>
+                  <span>{cat.label}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Restore Existing Pass / Session Card */}
+        <div className="p-6 sm:p-7 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-1.5 max-w-xl">
+            <div className="flex items-center gap-2 text-neutral-900 dark:text-white font-extrabold text-base">
+              <KeyRound className="w-4 h-4 text-[#FF4742]" />
+              <h2>Already subscribed or onboarded? Restore Existing Pass</h2>
+            </div>
+            <p className="text-xs text-neutral-500 dark:text-neutral-400">
+              Enter the email tied to your Direct ATS Pass or onboarding profile to restore access in this browser.
+            </p>
+          </div>
+
+          <form onSubmit={handleRestoreAccess} className="w-full lg:w-auto space-y-2">
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                type="email"
+                required
+                value={restoreEmail}
+                onChange={(e) => setRestoreEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-[#FF4742] sm:w-64"
+              />
+              <button
+                type="submit"
+                disabled={isRestoring}
+                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 whitespace-nowrap"
+              >
+                {isRestoring ? "Restoring..." : "Restore Existing Pass"}
+              </button>
+            </div>
+            {restoreMessage && (
+              <p
+                className={`text-xs font-semibold ${
+                  restoreMessage.type === "success"
+                    ? "text-emerald-600 dark:text-emerald-400"
+                    : "text-red-600 dark:text-red-400"
+                }`}
+              >
+                {restoreMessage.text}
+              </p>
+            )}
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  // States (c) and (d): Signed-In & Onboarded Account Management
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6 sm:mb-8">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <Link
             href="/"
@@ -422,20 +859,107 @@ export default function DashboardPage() {
             <span>Back to remote jobs</span>
           </Link>
           <h1 className="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white tracking-tight">
-            Account & Dashboard
+            Account &amp; Dashboard
           </h1>
           <p className="text-xs sm:text-sm text-neutral-500 dark:text-neutral-400 mt-1">
-            Manage your Remote Work Daily Pro access, job alerts, and account settings.
+            Manage your Remote Work Daily Pro access, saved job categories, and account settings.
           </p>
         </div>
 
-        <Link
-          href="/"
-          className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-md shadow-red-500/20 active:scale-95 transition-all"
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>Browse Verified Jobs</span>
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={browseCategoriesHref}
+            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-md shadow-red-500/20 active:scale-95 transition-all"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Browse My Categories &rarr;</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={handleSignOut}
+            className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Account Summary Strip (Always visible in States c & d) */}
+      <div className="mb-6 p-4 sm:p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center text-[#FF4742] shrink-0">
+            <UserCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-sm font-extrabold text-neutral-900 dark:text-white">
+                {activeCandidateEmail || "Verified Candidate"}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                  hasActiveSubscription
+                    ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300/50"
+                    : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700"
+                }`}
+              >
+                {hasActiveSubscription ? `${planNameFormatted} • Active` : "Free Preview"}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+              <span>
+                Categories:{" "}
+                <strong className="text-neutral-800 dark:text-neutral-200">
+                  {selectedCategoryIds.length > 0
+                    ? selectedCategoryIds
+                        .map((id) => ROLE_CATEGORIES.find((c) => c.id === id)?.label || id)
+                        .join(", ")
+                    : "All Roles"}
+                </strong>
+              </span>
+              <span>•</span>
+              <Link
+                href="/onboarding?retake=true"
+                className="text-blue-600 dark:text-blue-400 hover:underline font-semibold"
+              >
+                Update onboarding
+              </Link>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {!hasActiveSubscription ? (
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              data-ml-goal="pricing_cta"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-md shadow-red-500/20 active:scale-95 transition-all cursor-pointer"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>Upgrade to Direct ATS Pass (From $3.99/week)</span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={handleOpenStripePortal}
+                disabled={portalLoading}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors cursor-pointer"
+              >
+                {portalLoading ? "Loading..." : "Billing Portal"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("subscription")}
+                className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 hover:bg-red-100 transition-colors cursor-pointer"
+              >
+                Manage / Cancel
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* 7-Day Starter Pass Countdown & Upgrade Banner */}
@@ -463,7 +987,7 @@ export default function DashboardPage() {
             data-ml-goal="pricing_cta"
             className="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-lg shadow-red-500/20 active:scale-95 transition-all"
           >
-            <span>Upgrade to Monthly ($9.99) or Lifetime ($29.99) →</span>
+            <span>Upgrade to Monthly ($9.99) or Lifetime ($29.99) &rarr;</span>
           </button>
         </div>
       )}
@@ -473,7 +997,7 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab("tracker")}
-          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
+          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "tracker"
               ? "border-[#FF4742] text-[#FF4742]"
               : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
@@ -486,14 +1010,14 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab("subscription")}
-          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
+          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "subscription"
               ? "border-[#FF4742] text-[#FF4742]"
               : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
           }`}
         >
           <CreditCard className="w-4 h-4" />
-          <span>Candidate Access & Billing</span>
+          <span>Candidate Access &amp; Billing</span>
           {hasActiveSubscription && (
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
           )}
@@ -502,20 +1026,20 @@ export default function DashboardPage() {
         <button
           type="button"
           onClick={() => setActiveTab("settings")}
-          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
+          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "settings"
               ? "border-[#FF4742] text-[#FF4742]"
               : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
           }`}
         >
           <Settings className="w-4 h-4" />
-          <span>Settings & Alerts</span>
+          <span>Settings &amp; Preferences</span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab("employer")}
-          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors ${
+          className={`px-4 py-3 text-xs sm:text-sm font-bold border-b-2 flex items-center gap-2 whitespace-nowrap transition-colors cursor-pointer ${
             activeTab === "employer"
               ? "border-[#FF4742] text-[#FF4742]"
               : "border-transparent text-neutral-500 hover:text-neutral-900 dark:hover:text-white"
@@ -633,7 +1157,7 @@ export default function DashboardPage() {
                 </div>
                 {trackedJobs.length === 0 && (
                   <Link
-                    href="/"
+                    href={browseCategoriesHref}
                     className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-md shadow-red-500/20"
                   >
                     <Sparkles className="w-4 h-4" />
@@ -645,9 +1169,21 @@ export default function DashboardPage() {
               <div className="divide-y divide-neutral-100 dark:divide-neutral-800">
                 {filteredTrackedJobs.map((item) => {
                   const meta = TRACKER_STATUS_META[item.status] || TRACKER_STATUS_META.saved;
-                  const jobHref = item.slug
-                    ? `/jobs/${item.jobId}/${item.slug}`
-                    : item.applyUrl;
+                  const hydrated = hasActiveSubscription ? hydratedJobsMap[item.jobId] : undefined;
+                  const resolvedCompany = hydrated?.company || item.company || "";
+                  const resolvedApplyUrl = hydrated?.applyUrl || item.applyUrl;
+                  const resolvedSlug = hydrated?.slug || item.slug;
+                  const isMaskedCompany =
+                    !hasActiveSubscription ||
+                    MASKED_COMPANY_VALUES.has(resolvedCompany.trim().toLowerCase());
+                  const jobHref = resolvedSlug
+                    ? `/jobs/${item.jobId}/${resolvedSlug}`
+                    : resolvedApplyUrl;
+                  const hasValidPortalUrl =
+                    hasActiveSubscription &&
+                    Boolean(resolvedApplyUrl) &&
+                    resolvedApplyUrl !== "#unlock-company";
+
                   return (
                     <div
                       key={item.jobId}
@@ -669,9 +1205,26 @@ export default function DashboardPage() {
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                            <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                              {item.company}
-                            </span>
+                            {isMaskedCompany ? (
+                              <button
+                                type="button"
+                                onClick={openUpgradeModal}
+                                className="inline-flex items-center gap-1.5 cursor-pointer group"
+                                title="Upgrade to unlock verified company name"
+                              >
+                                <span className="font-semibold text-neutral-700 dark:text-neutral-300 blur-[5px] select-none">
+                                  Verified Employer
+                                </span>
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 group-hover:bg-[#FF4742] group-hover:text-white transition-colors">
+                                  <Lock className="w-2.5 h-2.5" />
+                                  <span>Unlock</span>
+                                </span>
+                              </button>
+                            ) : (
+                              <span className="font-semibold text-neutral-800 dark:text-neutral-200">
+                                {resolvedCompany}
+                              </span>
+                            )}
                             {item.location && (
                               <>
                                 <span>•</span>
@@ -714,15 +1267,26 @@ export default function DashboardPage() {
                             <option value="rejected">Rejected</option>
                           </select>
 
-                          <a
-                            href={item.applyUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 hover:border-[#FF4742] text-neutral-700 dark:text-neutral-200 inline-flex items-center gap-1 transition-colors"
-                          >
-                            <span>Portal</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
+                          {hasValidPortalUrl ? (
+                            <a
+                              href={resolvedApplyUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 hover:border-[#FF4742] text-neutral-700 dark:text-neutral-200 inline-flex items-center gap-1 transition-colors"
+                            >
+                              <span>Portal</span>
+                              <ExternalLink className="w-3 h-3" />
+                            </a>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={openUpgradeModal}
+                              className="px-3 py-1.5 rounded-xl text-xs font-bold bg-[#FF4742]/10 text-[#FF4742] border border-[#FF4742]/30 hover:bg-[#FF4742] hover:text-white inline-flex items-center gap-1 transition-colors cursor-pointer"
+                            >
+                              <Lock className="w-3 h-3" />
+                              <span>Unlock</span>
+                            </button>
+                          )}
 
                           <button
                             type="button"
@@ -817,7 +1381,7 @@ export default function DashboardPage() {
                 {totalViews.toLocaleString()}
               </div>
               <div className="text-xs text-neutral-500 mt-1">
-                Across website & syndicated API feeds
+                Across website &amp; syndicated API feeds
               </div>
             </div>
 
@@ -1069,7 +1633,7 @@ export default function DashboardPage() {
                   onClick={() => setActiveTab("settings")}
                   className="font-bold text-red-600 dark:text-red-400 hover:underline"
                 >
-                  Go to Account Deletion →
+                  Go to Account Deletion &rarr;
                 </button>
               </div>
             </div>
@@ -1139,7 +1703,7 @@ export default function DashboardPage() {
                     onClick={() => setActiveTab("subscription")}
                     className="px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition-colors"
                   >
-                    Manage & Billing
+                    Manage &amp; Billing
                   </button>
                 </div>
               )}
@@ -1150,294 +1714,264 @@ export default function DashboardPage() {
             <div className="p-6 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm space-y-6">
               <div>
                 <h2 className="font-extrabold text-base text-neutral-900 dark:text-white">
-                  Account & Preferences
+                  Account &amp; Preferences
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                  Manage your notification cadence and saved preferences.
+                  Manage your saved job categories, notification cadence, and account settings.
                 </p>
               </div>
 
-            {/* Account Details */}
-            <div className="space-y-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
-              <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                Primary Account Email
-              </label>
-              <div className="flex items-center gap-2 max-w-md">
-                <input
-                  type="email"
-                  disabled
-                  value={userEmail || employerEmail || "guest@remoteworkdaily.com"}
-                  className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 cursor-not-allowed"
-                />
+              {/* Account Details */}
+              <div className="space-y-3 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                  Primary Account Email
+                </label>
+                <div className="flex items-center gap-2 max-w-md">
+                  <input
+                    type="email"
+                    disabled
+                    value={userEmail || employerEmail || "guest@remoteworkdaily.com"}
+                    className="w-full px-3.5 py-2 text-xs sm:text-sm rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 cursor-not-allowed"
+                  />
+                </div>
+                <p className="text-[11px] text-neutral-400">
+                  {isConfigured && isSignedIn
+                    ? "Managed via Clerk / Verified Email Session."
+                    : "Signed in via browser session."}
+                </p>
               </div>
-              <p className="text-[11px] text-neutral-400">
-                {isConfigured && isSignedIn
-                  ? "Managed via Clerk Authentication."
-                  : "Signed in via browser session. Create an account to sync across multiple devices."}
-              </p>
-            </div>
 
-            {/* Notification Toggles */}
-            <div className="space-y-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-              <h3 className="font-bold text-xs uppercase tracking-wider text-neutral-400">
-                Email Notifications
-              </h3>
+              {/* Notification Toggles */}
+              <div className="space-y-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+                <h3 className="font-bold text-xs uppercase tracking-wider text-neutral-400">
+                  Email Notifications
+                </h3>
 
-              <label className="flex items-start justify-between gap-4 cursor-pointer">
-                <div>
-                  <span className="font-bold text-sm text-neutral-900 dark:text-white block">
-                    Daily Remote Job Digest
-                  </span>
-                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Receive a morning digest of verified remote roles with transparent salaries.
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={dailyDigest}
-                  onChange={(e) => setDailyDigest(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-[#FF4742]"
-                />
-              </label>
-
-              <label className="flex items-start justify-between gap-4 cursor-pointer">
-                <div>
-                  <span className="font-bold text-sm text-neutral-900 dark:text-white block">
-                    Direct ATS Alerts
-                  </span>
-                  <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Get alerted within 2 hours when a company posts a matching job directly to Greenhouse or Lever.
-                  </span>
-                </div>
-                <input
-                  type="checkbox"
-                  checked={instantAlerts}
-                  onChange={(e) => setInstantAlerts(e.target.checked)}
-                  className="mt-1 w-4 h-4 accent-[#FF4742]"
-                />
-              </label>
-            </div>
-
-            {/* 3-Day Curated Job Digest for Active Subscribers */}
-            <div className="space-y-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white flex items-center gap-2">
-                      <Mail className="w-4 h-4 text-[#FF4742]" />
-                      <span>3-Day Curated Job Digest (Active Subscribers)</span>
-                    </h3>
-                    <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
-                      Every 72 Hours
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <span className="font-bold text-sm text-neutral-900 dark:text-white block">
+                      Daily Remote Job Digest
+                    </span>
+                    <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Receive a morning digest of verified remote roles with transparent salaries.
                     </span>
                   </div>
-                  <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                    Subscribers receive an automated email every three days with their hand-picked target roles and verified direct ATS links.
-                  </p>
+                  <input
+                    type="checkbox"
+                    checked={dailyDigest}
+                    onChange={(e) => setDailyDigest(e.target.checked)}
+                    className="mt-1 w-4 h-4 accent-[#FF4742]"
+                  />
+                </label>
+
+                <label className="flex items-start justify-between gap-4 cursor-pointer">
+                  <div>
+                    <span className="font-bold text-sm text-neutral-900 dark:text-white block">
+                      Direct ATS Alerts
+                    </span>
+                    <span className="text-xs text-neutral-500 dark:text-neutral-400">
+                      Get alerted within 2 hours when a company posts a matching job directly to Greenhouse or Lever.
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={instantAlerts}
+                    onChange={(e) => setInstantAlerts(e.target.checked)}
+                    className="mt-1 w-4 h-4 accent-[#FF4742]"
+                  />
+                </label>
+              </div>
+
+              {/* Saved Job Category Preferences & 3-Day Curated Digest */}
+              <div className="space-y-4 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h3 className="font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white flex items-center gap-2">
+                        <Mail className="w-4 h-4 text-[#FF4742]" />
+                        <span>Saved Job Categories &amp; 3-Day Curated Digest</span>
+                      </h3>
+                      <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-900">
+                        Every 72 Hours
+                      </span>
+                    </div>
+                    <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                      Choose your target categories to personalize your live job feed and automated 3-day email digest.
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
+                        hasActiveSubscription
+                          ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300/40"
+                          : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border border-amber-300/40"
+                      }`}
+                    >
+                      {hasActiveSubscription ? "Active Pro Subscriber" : "Free Preview Mode"}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    className={`text-[11px] font-bold px-2.5 py-1 rounded-full ${
-                      hasActiveSubscription
-                        ? "bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 border border-emerald-300/40"
-                        : "bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-200 border border-amber-300/40"
+                {/* Canonical ROLE_CATEGORIES selection chips */}
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                      Select Your Job Categories ({selectedCategoryIds.length} selected):
+                    </label>
+                    <Link
+                      href={browseCategoriesHref}
+                      className="text-xs font-bold text-[#FF4742] hover:underline"
+                    >
+                      Browse My Categories &rarr;
+                    </Link>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {SELECTABLE_CATEGORIES.map((cat) => {
+                      const isSelected = selectedCategoryIds.includes(cat.id);
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => toggleCategory(cat.id)}
+                          data-category-id={cat.id}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                            isSelected
+                              ? "bg-[#FF4742] text-white shadow-sm ring-2 ring-red-500/20"
+                              : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700"
+                          }`}
+                        >
+                          <span>{cat.icon}</span>
+                          <span>{cat.label}</span>
+                          {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Cadence and Schedule Info Card */}
+                <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div>
+                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block font-medium">Cadence</span>
+                    <span className="font-bold text-neutral-900 dark:text-white flex items-center gap-1 mt-0.5">
+                      <Clock className="w-3.5 h-3.5 text-blue-500" />
+                      Once every 3 days (72h)
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block font-medium">Last Sent</span>
+                    <span className="font-bold text-neutral-900 dark:text-white mt-0.5 block">
+                      {lastDigestSent ? new Date(lastDigestSent).toLocaleDateString() : "Never sent yet"}
+                    </span>
+                  </div>
+
+                  <div>
+                    <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block font-medium">Target Matches</span>
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
+                      <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
+                      {digestMatchCount > 0 ? `${digestMatchCount} jobs matching now` : "Searching verified catalog..."}
+                    </span>
+                  </div>
+                </div>
+
+                {/* Test send feedback banner */}
+                {testDigestStatus && (
+                  <div
+                    className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
+                      testDigestStatus.includes("successfully") || testDigestStatus.includes("delivered")
+                        ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
+                        : "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
                     }`}
                   >
-                    {hasActiveSubscription ? "Active Pro Subscriber" : "Preview Mode"}
-                  </span>
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                    <span>{testDigestStatus}</span>
+                  </div>
+                )}
+
+                {/* Action Buttons */}
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {hasActiveSubscription ? (
+                    <button
+                      type="button"
+                      disabled={isSendingTestDigest}
+                      onClick={handleSendTestDigest}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                      <span>{isSendingTestDigest ? "Sending Curated Digest..." : "Send Test Digest to My Email Now"}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={openUpgradeModal}
+                      className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-[#FF4742] text-white hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 shadow-sm"
+                    >
+                      <Zap className="w-3.5 h-3.5" />
+                      <span>Activate Pro Subscription for 3-Day Job Digest</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
-              {/* Roles selection chips */}
-              <div className="space-y-2">
-                <label className="block text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                  Select Your Target Roles to Include in Your 3-Day Digest:
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    "Developer",
-                    "Designer",
-                    "Marketing",
-                    "Executive",
-                    "Product",
-                    "Sales",
-                    "Customer Support",
-                    "Finance",
-                    "Operations",
-                    "AI & Machine Learning",
-                  ].map((role) => {
-                    const isSelected = selectedRoles.includes(role);
-                    return (
-                      <button
-                        key={role}
-                        type="button"
-                        onClick={() => toggleTargetRole(role)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                          isSelected
-                            ? "bg-[#FF4742] text-white shadow-sm ring-2 ring-red-500/20"
-                            : "bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-200 dark:hover:bg-neutral-700 border border-neutral-200 dark:border-neutral-700"
-                        }`}
-                      >
-                        {isSelected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                        <span>{role}</span>
-                      </button>
-                    );
-                  })}
+              {/* Onboarding Status */}
+              <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs">
+                <div>
+                  <span className="font-bold text-neutral-900 dark:text-white block">
+                    Candidate Onboarding
+                  </span>
+                  <span className="text-neutral-500">
+                    Status: Completed &amp; Saved (
+                    <Link href="/onboarding?retake=true" className="text-blue-600 dark:text-blue-400 hover:underline">
+                      Retake onboarding
+                    </Link>
+                    )
+                  </span>
                 </div>
+                <span className="font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4" />
+                  <span>Done</span>
+                </span>
               </div>
 
-              {/* Cadence and Schedule Info Card */}
-              <div className="p-4 rounded-2xl bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-800 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                <div>
-                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block font-medium">Cadence</span>
-                  <span className="font-bold text-neutral-900 dark:text-white flex items-center gap-1 mt-0.5">
-                    <Clock className="w-3.5 h-3.5 text-blue-500" />
-                    Once every 3 days (72h)
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block font-medium">Last Sent</span>
-                  <span className="font-bold text-neutral-900 dark:text-white mt-0.5 block">
-                    {lastDigestSent ? new Date(lastDigestSent).toLocaleDateString() : "Never sent yet"}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-[11px] text-neutral-500 dark:text-neutral-400 block font-medium">Target Matches</span>
-                  <span className="font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1 mt-0.5">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-                    {digestMatchCount > 0 ? `${digestMatchCount} jobs matching now` : "Searching verified catalog..."}
-                  </span>
-                </div>
-              </div>
-
-              {/* Test send feedback banner */}
-              {testDigestStatus && (
-                <div
-                  className={`p-3 rounded-xl text-xs font-semibold flex items-center gap-2 ${
-                    testDigestStatus.includes("successfully") || testDigestStatus.includes("delivered")
-                      ? "bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800"
-                      : "bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800"
-                  }`}
+              <div className="pt-2 flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] active:scale-95 transition-all shadow-sm cursor-pointer"
                 >
-                  <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{testDigestStatus}</span>
-                </div>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                {hasActiveSubscription ? (
-                  <button
-                    type="button"
-                    disabled={isSendingTestDigest}
-                    onClick={handleSendTestDigest}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 shadow-sm disabled:opacity-50"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    <span>{isSendingTestDigest ? "Sending Curated Digest..." : "Send Test Digest to My Email Now"}</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={openUpgradeModal}
-                    className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-amber-500 to-[#FF4742] text-white hover:opacity-90 active:scale-95 transition-all flex items-center gap-2 shadow-sm"
-                  >
-                    <Zap className="w-3.5 h-3.5" />
-                    <span>Activate Pro Subscription for 3-Day Job Digest</span>
-                  </button>
+                  Save Preferences
+                </button>
+                <Link
+                  href={browseCategoriesHref}
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200 hover:bg-neutral-50 dark:hover:bg-neutral-800 transition-colors"
+                >
+                  Browse My Categories &rarr;
+                </Link>
+                {settingsSaved && (
+                  <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>Preferences saved!</span>
+                  </span>
                 )}
               </div>
             </div>
+          </form>
 
-            {/* Onboarding Status */}
-            <div className="pt-4 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs">
+          {/* Danger Zone: Account Deletion */}
+          <div className="p-6 rounded-3xl border border-red-200 dark:border-red-950/70 bg-red-50/20 dark:bg-red-950/20 shadow-sm space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
               <div>
-                <span className="font-bold text-neutral-900 dark:text-white block">
-                  Candidate Onboarding
-                </span>
-                <span className="text-neutral-500">
-                  Status: Completed & Saved (popup will not repeat)
-                </span>
-              </div>
-              <span className="font-black text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Done</span>
-              </span>
-            </div>
-
-            <div className="pt-2 flex items-center gap-3">
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl text-xs font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] active:scale-95 transition-all shadow-sm"
-              >
-                Save Preferences
-              </button>
-              {settingsSaved && (
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Preferences saved!</span>
-                </span>
-              )}
-            </div>
-          </div>
-        </form>
-
-        {/* Danger Zone: Account Deletion */}
-        <div className="p-6 rounded-3xl border border-red-200 dark:border-red-950/70 bg-red-50/20 dark:bg-red-950/20 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div>
-              <h3 className="font-extrabold text-base text-red-600 dark:text-red-400 flex items-center gap-2">
-                <Trash2 className="w-4 h-4 text-red-500" />
-                <span>Danger Zone: Delete Account</span>
-              </h3>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 max-w-xl leading-relaxed">
-                Permanently delete your account, candidate alerts, and saved preferences. This action is irreversible.
-              </p>
-            </div>
-
-            {!hasActiveSubscription && (
-              <button
-                type="button"
-                onClick={() => {
-                  setDeleteError(null);
-                  setDeleteConfirmText("");
-                  setShowDeleteModal(true);
-                }}
-                className="px-4 py-2.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-100/60 dark:bg-red-950/60 hover:bg-red-200/80 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-900 transition-colors shrink-0"
-              >
-                Delete Account
-              </button>
-            )}
-          </div>
-
-          {/* Active Subscription Guard */}
-          {hasActiveSubscription ? (
-            <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 space-y-3">
-              <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
-                <div>
-                  <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
-                    Active Subscription Detected ({planNameFormatted})
-                  </h4>
-                  <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5 leading-relaxed">
-                    To prevent unexpected renewal charges, your account cannot be deleted while you have an active paid plan. You can cancel your paid plan below before deleting your account.
-                  </p>
-                </div>
+                <h3 className="font-extrabold text-base text-red-600 dark:text-red-400 flex items-center gap-2">
+                  <Trash2 className="w-4 h-4 text-red-500" />
+                  <span>Danger Zone: Delete Account</span>
+                </h3>
+                <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1 max-w-xl leading-relaxed">
+                  Permanently delete your account, candidate alerts, and saved preferences. This action is irreversible.
+                </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={isCancelling}
-                  onClick={handleCancelPlanFromDelete}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 active:scale-95 text-white transition-all shadow-sm"
-                >
-                  {isCancelling ? "Cancelling Plan..." : "Cancel Paid Plan First"}
-                </button>
-
+              {!hasActiveSubscription && (
                 <button
                   type="button"
                   onClick={() => {
@@ -1445,102 +1979,141 @@ export default function DashboardPage() {
                     setDeleteConfirmText("");
                     setShowDeleteModal(true);
                   }}
-                  className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-100/60 dark:bg-red-950/60 hover:bg-red-200/80 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-900 transition-colors"
+                  className="px-4 py-2.5 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-100/60 dark:bg-red-950/60 hover:bg-red-200/80 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-900 transition-colors shrink-0"
                 >
-                  Cancel Plan & Delete Account
+                  Delete Account
                 </button>
-              </div>
+              )}
             </div>
-          ) : (
-            <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-              <span>No active paid subscriptions. Account is eligible for immediate deletion.</span>
-            </div>
-          )}
-        </div>
-      </div>
-    )}
 
-    {/* Delete Account Confirmation Modal */}
-    {showDeleteModal && (
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
-        <div className="w-full max-w-md rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 shadow-2xl space-y-4">
-          <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/80 text-red-600 dark:text-red-400 flex items-center justify-center">
-            <Trash2 className="w-6 h-6" />
+            {/* Active Subscription Guard */}
+            {hasActiveSubscription ? (
+              <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                      Active Subscription Detected ({planNameFormatted})
+                    </h4>
+                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-0.5 leading-relaxed">
+                      To prevent unexpected renewal charges, your account cannot be deleted while you have an active paid plan. You can cancel your paid plan below before deleting your account.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={isCancelling}
+                    onClick={handleCancelPlanFromDelete}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 active:scale-95 text-white transition-all shadow-sm"
+                  >
+                    {isCancelling ? "Cancelling Plan..." : "Cancel Paid Plan First"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDeleteError(null);
+                      setDeleteConfirmText("");
+                      setShowDeleteModal(true);
+                    }}
+                    className="px-3.5 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-100/60 dark:bg-red-950/60 hover:bg-red-200/80 dark:hover:bg-red-900/60 border border-red-200 dark:border-red-900 transition-colors"
+                  >
+                    {"Cancel Plan & Delete Account"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                <span>No active paid subscriptions. Account is eligible for immediate deletion.</span>
+              </div>
+            )}
           </div>
-
-          <div>
-            <h3 className="text-lg font-black text-neutral-900 dark:text-white">
-              Permanently Delete Account?
-            </h3>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 leading-relaxed">
-              {hasActiveSubscription
-                ? "You have an active paid plan. Deleting your account will immediately cancel your subscription in Stripe to stop future charges, and erase all your account data."
-                : "All profile details, alerts, and settings associated with this account will be permanently removed. This action cannot be reversed."}
-            </p>
-          </div>
-
-          {hasActiveSubscription && (
-            <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>Your active Stripe plan ({planNameFormatted}) will be canceled.</span>
-            </div>
-          )}
-
-          {deleteError && (
-            <div className="p-3 rounded-xl bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
-              <XCircle className="w-4 h-4 text-red-600 shrink-0" />
-              <span>{deleteError}</span>
-            </div>
-          )}
-
-          {deleteSuccess ? (
-            <div className="p-4 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-              <span>Account deleted successfully. Signing out and redirecting...</span>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 block">
-                  Type <strong className="text-red-600 font-mono">DELETE</strong> to confirm:
-                </label>
-                <input
-                  type="text"
-                  placeholder="DELETE"
-                  value={deleteConfirmText}
-                  onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  className="w-full px-3.5 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-red-500 font-mono"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  disabled={isDeleting}
-                  onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isDeleting || deleteConfirmText.trim().toUpperCase() !== "DELETE"}
-                  onClick={() => handleExecuteDeleteAccount(hasActiveSubscription)}
-                  className="px-4 py-2 text-xs font-bold rounded-xl bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
-                >
-                  {isDeleting
-                    ? "Deleting Account..."
-                    : hasActiveSubscription
-                    ? "Cancel Plan & Delete"
-                    : "Confirm Delete"}
-                </button>
-              </div>
-            </>
-          )}
         </div>
-      </div>
-    )}
-  </div>
-);
+      )}
+
+      {/* Delete Account Confirmation Modal */}
+      {showDeleteModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 shadow-2xl space-y-4">
+            <div className="w-12 h-12 rounded-2xl bg-red-100 dark:bg-red-950/80 text-red-600 dark:text-red-400 flex items-center justify-center">
+              <Trash2 className="w-6 h-6" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-black text-neutral-900 dark:text-white">
+                Permanently Delete Account?
+              </h3>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1 leading-relaxed">
+                {hasActiveSubscription
+                  ? "You have an active paid plan. Deleting your account will immediately cancel your subscription in Stripe to stop future charges, and erase all your account data."
+                  : "All profile details, alerts, and settings associated with this account will be permanently removed. This action cannot be reversed."}
+              </p>
+            </div>
+
+            {hasActiveSubscription && (
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 text-xs text-amber-800 dark:text-amber-200 flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>Your active Stripe plan ({planNameFormatted}) will be canceled.</span>
+              </div>
+            )}
+
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-red-100 dark:bg-red-950/80 border border-red-300 dark:border-red-800 text-xs text-red-800 dark:text-red-200 flex items-center gap-2">
+                <XCircle className="w-4 h-4 text-red-600 shrink-0" />
+                <span>{deleteError}</span>
+              </div>
+            )}
+
+            {deleteSuccess ? (
+              <div className="p-4 rounded-xl bg-emerald-100 dark:bg-emerald-950/80 border border-emerald-300 dark:border-emerald-800 text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+                <span>Account deleted successfully. Signing out and redirecting...</span>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-neutral-600 dark:text-neutral-400 block">
+                    Type <strong className="text-red-600 font-mono">DELETE</strong> to confirm:
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="DELETE"
+                    value={deleteConfirmText}
+                    onChange={(e) => setDeleteConfirmText(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-red-500 font-mono"
+                  />
+                </div>
+
+                <div className="flex items-center justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={() => setShowDeleteModal(false)}
+                    className="px-4 py-2 text-xs font-bold rounded-xl text-neutral-600 dark:text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isDeleting || deleteConfirmText.trim().toUpperCase() !== "DELETE"}
+                    onClick={() => handleExecuteDeleteAccount(hasActiveSubscription)}
+                    className="px-4 py-2 text-xs font-bold rounded-xl bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-sm"
+                  >
+                    {isDeleting
+                      ? "Deleting Account..."
+                      : hasActiveSubscription
+                      ? "Cancel Plan & Delete"
+                      : "Confirm Delete"}
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 }

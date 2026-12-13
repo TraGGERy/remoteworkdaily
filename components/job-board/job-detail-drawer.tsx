@@ -14,7 +14,6 @@ import { isJobSaved, toggleSaveJob, TRACKER_UPDATED_EVENT } from "@/lib/candidat
 import { BENEFITS_LIST } from "@/lib/constants";
 import {
   Bookmark,
-  CheckCircle,
   Globe,
   MapPin,
   ArrowRight,
@@ -25,9 +24,9 @@ import {
   Users,
   Flame,
   Sparkles,
-  Lock,
 } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
+import { CompanyNameGate, useHydratedUnmaskedJob } from "./company-name-gate";
 import { WorkInformation } from "./work-information";
 import { GatedApplyAction } from "./gated-apply-action";
 import { HrContactCard } from "./hr-contact-card";
@@ -47,22 +46,38 @@ export function JobDetailDrawer({
   onNextJob,
   onApply,
 }: JobDetailDrawerProps) {
-  const { hasActiveSubscription } = useSubscription();
+  const { hasActiveSubscription, openUpgradeModal } = useSubscription();
   const [copied, setCopied] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
   const [showGovModal, setShowGovModal] = useState(false);
-  const isGovJob = Boolean(job.isPublicSector || job.isGovernment);
-  const isTask = Boolean(job.isTask || job.category === "tasks");
 
-  const salaryText = isTask && job.payoutReward ? job.payoutReward : formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
-  const hourlyText = isTask && job.payoutReward ? null : formatHourlyEquivalent(job.salaryMin, job.salaryMax, job.salaryCurrency);
-  const isWorldwide = isTrueWorldwideJob(job.location, job.workArrangement, job.workplaceType);
-  const competition = getCompetitionSignal(job.appliesCount, job.postedAt);
-  const isEarlyAccess = isEarlyAccessJob(job.postedAt);
-  const isLockedEarlyAccess = isEarlyAccess && !hasActiveSubscription;
+  const isInputMasked = !job.company || job.company === "Hidden Company";
+  const hydratedJob = useHydratedUnmaskedJob({
+    jobId: job.id,
+    isMasked: isInputMasked,
+    hasActiveSubscription,
+  });
+  const effectiveJob = hasActiveSubscription && hydratedJob ? hydratedJob : job;
+  const isCompanyBlurred =
+    !hasActiveSubscription || !effectiveJob.company || effectiveJob.company === "Hidden Company";
+
+  const isGovJob = Boolean(effectiveJob.isPublicSector || effectiveJob.isGovernment);
+  const isTask = Boolean(effectiveJob.isTask || effectiveJob.category === "tasks");
+
+  const salaryText =
+    isTask && effectiveJob.payoutReward
+      ? effectiveJob.payoutReward
+      : formatSalary(effectiveJob.salaryMin, effectiveJob.salaryMax, effectiveJob.salaryCurrency);
+  const hourlyText =
+    isTask && effectiveJob.payoutReward
+      ? null
+      : formatHourlyEquivalent(effectiveJob.salaryMin, effectiveJob.salaryMax, effectiveJob.salaryCurrency);
+  const isWorldwide = isTrueWorldwideJob(effectiveJob.location, effectiveJob.workArrangement, effectiveJob.workplaceType);
+  const competition = getCompetitionSignal(effectiveJob.appliesCount, effectiveJob.postedAt);
+  const isEarlyAccess = isEarlyAccessJob(effectiveJob.postedAt);
 
   useEffect(() => {
-    const syncBookmark = () => setBookmarked(isJobSaved(job.id));
+    const syncBookmark = () => setBookmarked(isJobSaved(effectiveJob.id));
     syncBookmark();
     window.addEventListener(TRACKER_UPDATED_EVENT, syncBookmark);
     window.addEventListener("storage", syncBookmark);
@@ -70,23 +85,26 @@ export function JobDetailDrawer({
       window.removeEventListener(TRACKER_UPDATED_EVENT, syncBookmark);
       window.removeEventListener("storage", syncBookmark);
     };
-  }, [job.id]);
+  }, [effectiveJob.id]);
 
   const handleToggleBookmark = () => {
     const res = toggleSaveJob({
-      jobId: job.id,
-      slug: job.slug,
-      title: job.title,
-      company: job.company,
-      location: job.location,
+      jobId: effectiveJob.id,
+      slug: effectiveJob.slug,
+      title: effectiveJob.title,
+      company: isCompanyBlurred ? "" : effectiveJob.company,
+      location: effectiveJob.location,
       salaryText,
-      applyUrl: job.applyUrl,
+      applyUrl:
+        isCompanyBlurred || effectiveJob.applyUrl === "#unlock-company"
+          ? ""
+          : effectiveJob.applyUrl,
     });
     setBookmarked(res.saved);
   };
 
   const handleCopyLink = () => {
-    const url = `${window.location.origin}/jobs/${job.id}/${job.slug}`;
+    const url = `${window.location.origin}/jobs/${effectiveJob.id}/${effectiveJob.slug}`;
     navigator.clipboard.writeText(url);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
@@ -96,78 +114,55 @@ export function JobDetailDrawer({
     <div className="relative mt-2 mb-6 p-4 sm:p-7 rounded-2xl border-2 border-[#FF4742]/40 bg-white dark:bg-neutral-900 shadow-xl transition-all">
       {/* Top Banner / Company Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pb-6 border-b border-neutral-200 dark:border-neutral-800">
-        <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center shrink-0 overflow-hidden border border-neutral-200 dark:border-neutral-700 shadow-inner">
-            {isLockedEarlyAccess ? (
-              <div
-                className="w-full h-full bg-gradient-to-br from-amber-500/20 to-red-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400"
-                title="Company name locked (Pro Early Access)"
-              >
-                <Lock className="w-6 h-6" />
-              </div>
-            ) : job.companyLogo ? (
-              <img
-                src={job.companyLogo}
-                alt={job.company}
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <span className="font-extrabold text-2xl text-neutral-600 dark:text-neutral-300">
-                {job.company.charAt(0)}
+        <div className="min-w-0 flex-1 space-y-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <CompanyNameGate
+              jobId={effectiveJob.id}
+              companyName={effectiveJob.company}
+              companyLogo={effectiveJob.companyLogo}
+              companySlug={effectiveJob.companySlug}
+              verified={effectiveJob.verified}
+              variant="header"
+              showLogo={true}
+              logoSize="md"
+              linkToCompany={true}
+            />
+            {isEarlyAccess && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-[#FF4742] dark:text-red-400 border border-red-300 dark:border-red-800">
+                <Flame className="w-3 h-3 fill-current" />
+                <span>Early Access (&lt;6h)</span>
               </span>
             )}
           </div>
-
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap">
-              {isLockedEarlyAccess ? (
-                <span className="font-extrabold text-base sm:text-lg text-neutral-400 truncate flex items-center gap-2">
-                  <span className="blur-[4px] select-none">{job.company}</span>
-                  <span className="text-xs text-amber-600 dark:text-amber-400 font-extrabold">(Pro Early Access)</span>
-                </span>
-              ) : (
-                <span className="font-extrabold text-base sm:text-lg text-neutral-900 dark:text-white truncate">
-                  {job.company}
-                </span>
-              )}
-              {job.verified && (
-                <CheckCircle className="w-4 h-4 text-sky-500 fill-sky-500/20 shrink-0" />
-              )}
-              {isEarlyAccess && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-black uppercase px-2 py-0.5 rounded-full bg-red-100 dark:bg-red-950 text-[#FF4742] dark:text-red-400 border border-red-300 dark:border-red-800">
-                  <Flame className="w-3 h-3 fill-current" />
-                  <span>Early Access (&lt;6h)</span>
-                </span>
-              )}
-            </div>
+          <div>
             <h2 className="font-black text-lg sm:text-2xl text-neutral-900 dark:text-white tracking-tight break-words">
-              {job.title}
+              {effectiveJob.title}
             </h2>
             <div className="flex flex-wrap items-center gap-2.5 mt-1.5 text-xs text-neutral-500 dark:text-neutral-400 font-medium">
               <span className={`inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md border text-[11px] ${
-                job.workplaceType === "on-site"
+                effectiveJob.workplaceType === "on-site"
                   ? "bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-800"
-                  : job.workplaceType === "hybrid" || job.workArrangement === "hybrid_high_pay"
+                  : effectiveJob.workplaceType === "hybrid" || effectiveJob.workArrangement === "hybrid_high_pay"
                   ? "bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border-purple-200 dark:border-purple-800"
                   : isWorldwide
                   ? "bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
                   : "bg-teal-50 dark:bg-teal-950/70 text-teal-800 dark:text-teal-300 border-teal-200 dark:border-teal-800"
               }`}>
-                {job.workplaceType === "on-site"
+                {effectiveJob.workplaceType === "on-site"
                   ? "🏢 On-site"
-                  : job.workplaceType === "hybrid" || job.workArrangement === "hybrid_high_pay"
-                  ? `🔀 Hybrid ${job.daysInOffice ? `(${job.daysInOffice})` : ""}`
+                  : effectiveJob.workplaceType === "hybrid" || effectiveJob.workArrangement === "hybrid_high_pay"
+                  ? `🔀 Hybrid ${effectiveJob.daysInOffice ? `(${effectiveJob.daysInOffice})` : ""}`
                   : isWorldwide
                   ? "🌍 100% Worldwide (Anywhere)"
                   : "📍 Regional Remote"}
               </span>
               <span className="flex items-center gap-1">
-                {job.workplaceType === "on-site" || job.workplaceType === "hybrid" ? (
+                {effectiveJob.workplaceType === "on-site" || effectiveJob.workplaceType === "hybrid" ? (
                   <MapPin className="w-3.5 h-3.5 text-neutral-400" />
                 ) : (
                   <Globe className="w-3.5 h-3.5 text-neutral-400" />
                 )}
-                <span>{job.location}</span>
+                <span>{effectiveJob.location}</span>
               </span>
               <span>•</span>
               <span className="font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
@@ -175,7 +170,7 @@ export function JobDetailDrawer({
                 {hourlyText ? ` (${hourlyText})` : ""}
               </span>
               <span>•</span>
-              <span>Posted {timeAgo(job.postedAt)}</span>
+              <span>Posted {timeAgo(effectiveJob.postedAt)}</span>
             </div>
           </div>
         </div>
@@ -280,13 +275,13 @@ export function JobDetailDrawer({
           <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
             <span className="font-black text-emerald-600 dark:text-emerald-400 block">1. Tailor CV (60s)</span>
             <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Click AI Tailor below to match {isLockedEarlyAccess ? "this role" : job.company}&apos;s exact ATS keywords &amp; download PDF.
+              Click AI Tailor below to match {isCompanyBlurred ? "this role" : effectiveJob.company}&apos;s exact ATS keywords &amp; download PDF.
             </p>
           </div>
           <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
             <span className="font-black text-[#FF4742] block">2. Apply Direct</span>
             <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Submit straight to {isLockedEarlyAccess ? "the company" : job.company}&apos;s official portal (3 free daily applies included).
+              Submit straight to {isCompanyBlurred ? "the company" : effectiveJob.company}&apos;s official portal with verified direct ATS links.
             </p>
           </div>
           <div className="p-2.5 rounded-xl bg-white/90 dark:bg-neutral-900/90 border border-neutral-200/70 dark:border-neutral-800">
@@ -311,7 +306,7 @@ export function JobDetailDrawer({
                   {job.payoutType === "bounty" ? "Verified Code Bounty" : "Verified Remote Task & Gig"}
                 </span>
                 <h4 className="text-base font-black text-neutral-900 dark:text-white">
-                  {job.company} • {job.payoutReward || salaryText}
+                  {isCompanyBlurred ? "Verified Employer" : effectiveJob.company} • {effectiveJob.payoutReward || salaryText}
                 </h4>
               </div>
             </div>
@@ -354,17 +349,35 @@ export function JobDetailDrawer({
                   Official Public Sector Vacancy Notice
                 </span>
                 <h4 className="text-base font-black text-neutral-900 dark:text-white">
-                  {job.agency || job.company}
+                  {isCompanyBlurred ? (
+                    <button
+                      type="button"
+                      onClick={openUpgradeModal}
+                      className="inline-flex items-center gap-1.5 cursor-pointer group"
+                    >
+                      <span className="blur-[5px] select-none">Verified Public Agency</span>
+                      <span className="text-xs font-black text-[#FF4742] group-hover:underline">Unlock</span>
+                    </button>
+                  ) : (
+                    effectiveJob.agency || effectiveJob.company
+                  )}
                 </h4>
               </div>
             </div>
 
             <button
-              onClick={() => setShowGovModal(true)}
-              className="px-5 py-2.5 rounded-xl text-xs font-black bg-[#003399] hover:bg-[#002266] text-white shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 self-start sm:self-auto"
+              type="button"
+              onClick={() => {
+                if (!hasActiveSubscription) {
+                  openUpgradeModal();
+                } else {
+                  setShowGovModal(true);
+                }
+              }}
+              className="px-5 py-2.5 rounded-xl text-xs font-black bg-[#003399] hover:bg-[#002266] text-white shadow-md active:scale-95 transition-all flex items-center justify-center gap-2 self-start sm:self-auto cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-amber-300" />
-              <span>Launch Easy Apply Assistant</span>
+              <span>{hasActiveSubscription ? "Launch Easy Apply Assistant" : "Unlock Easy Apply Assistant"}</span>
             </button>
           </div>
 
@@ -400,7 +413,7 @@ export function JobDetailDrawer({
 
       {/* Tags & Perks Pills */}
       <div className="py-4 border-b border-neutral-200 dark:border-neutral-800 flex flex-wrap gap-2">
-        {job.tags.map((tag) => (
+        {(effectiveJob.tags || []).map((tag) => (
           <span
             key={tag}
             className="px-3 py-1 rounded-full text-xs font-semibold bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700"
@@ -412,20 +425,20 @@ export function JobDetailDrawer({
 
       {/* AI Profile Match & Resume Tailor */}
       <AiResumeTailor
-        jobId={job.id}
-        jobTitle={job.title}
-        company={job.company}
-        description={job.description}
+        jobId={effectiveJob.id}
+        jobTitle={effectiveJob.title}
+        company={effectiveJob.company}
+        description={effectiveJob.description}
       />
 
       {/* Benefits section if present */}
-      {job.benefits && job.benefits.length > 0 && (
+      {effectiveJob.benefits && effectiveJob.benefits.length > 0 && (
         <div className="py-4 border-b border-neutral-200 dark:border-neutral-800">
           <div className="text-xs font-bold uppercase tracking-wider text-neutral-400 mb-2">
             Perks & Benefits
           </div>
           <div className="flex flex-wrap gap-2">
-            {job.benefits.map((bId) => {
+            {effectiveJob.benefits.map((bId) => {
               const b = BENEFITS_LIST.find((item) => item.id === bId);
               if (!b) return null;
               return (
@@ -444,31 +457,32 @@ export function JobDetailDrawer({
 
       {/* Rich Job Description & Work Information */}
       <div className="py-6 border-b border-neutral-100 dark:border-neutral-800">
-        <WorkInformation description={job.description} isGated={true} />
+        <WorkInformation description={effectiveJob.description} isGated={true} />
       </div>
 
       {/* Direct HR Recruiter Contact Card */}
       <HrContactCard
-        employerEmail={job.employerEmail}
-        companyName={job.company}
-        jobTitle={job.title}
+        jobId={effectiveJob.id}
+        employerEmail={effectiveJob.employerEmail}
+        companyName={effectiveJob.company}
+        jobTitle={effectiveJob.title}
       />
 
       {/* Inline Gated Application Action Box */}
       <div className="py-4">
         <GatedApplyAction
-          jobId={job.id}
-          jobSlug={job.slug}
-          jobTitle={job.title}
-          company={job.company}
-          location={job.location}
+          jobId={effectiveJob.id}
+          jobSlug={effectiveJob.slug}
+          jobTitle={effectiveJob.title}
+          company={effectiveJob.company}
+          location={effectiveJob.location}
           salaryText={salaryText}
-          applyUrl={job.applyUrl}
+          applyUrl={effectiveJob.applyUrl}
           variant="inline"
           isEarlyAccess={isEarlyAccess}
           isTask={isTask}
-          payoutType={job.payoutType}
-          payoutReward={job.payoutReward}
+          payoutType={effectiveJob.payoutType}
+          payoutReward={effectiveJob.payoutReward}
           onApplySuccess={onApply}
         />
       </div>
@@ -477,27 +491,27 @@ export function JobDetailDrawer({
       <div className="sticky bottom-4 z-20 mt-6 p-3 sm:p-4 rounded-xl bg-neutral-900/95 dark:bg-neutral-950/95 text-white backdrop-blur-md shadow-2xl flex flex-wrap items-center justify-between gap-3 border border-neutral-800">
         <div className="hidden sm:flex flex-col">
           <span className="text-xs font-bold text-neutral-300 truncate max-w-[260px]">
-            {job.title}
+            {effectiveJob.title}
           </span>
           <span className="text-[11px] text-neutral-400">
-            at {job.company} • {salaryText}
+            at {isCompanyBlurred ? "Verified Employer" : effectiveJob.company} • {salaryText}
           </span>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
           <GatedApplyAction
-            jobId={job.id}
-            jobSlug={job.slug}
-            jobTitle={job.title}
-            company={job.company}
-            location={job.location}
+            jobId={effectiveJob.id}
+            jobSlug={effectiveJob.slug}
+            jobTitle={effectiveJob.title}
+            company={effectiveJob.company}
+            location={effectiveJob.location}
             salaryText={salaryText}
-            applyUrl={job.applyUrl}
+            applyUrl={effectiveJob.applyUrl}
             variant="floating"
             isEarlyAccess={isEarlyAccess}
             isTask={isTask}
-            payoutType={job.payoutType}
-            payoutReward={job.payoutReward}
+            payoutType={effectiveJob.payoutType}
+            payoutReward={effectiveJob.payoutReward}
             onApplySuccess={onApply}
           />
 
@@ -521,9 +535,9 @@ export function JobDetailDrawer({
       </div>
 
       {/* Public Sector Easy Apply Assistant Modal */}
-      {isGovJob && (
+      {isGovJob && hasActiveSubscription && (
         <GovernmentEasyApplyModal
-          job={job}
+          job={effectiveJob}
           isOpen={showGovModal}
           onClose={() => setShowGovModal(false)}
         />

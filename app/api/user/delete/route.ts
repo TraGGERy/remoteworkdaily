@@ -1,15 +1,20 @@
 import { NextResponse } from "next/server";
-import { auth, currentUser, clerkClient } from "@clerk/nextjs/server";
+import { clerkClient } from "@clerk/nextjs/server";
 import {
   getActiveCandidatePass,
   expireCandidatePass,
   deleteCandidatePass,
 } from "@/lib/candidate-passes-repository";
 import { deleteSubscriber } from "@/lib/subscribers-repository";
+import { deleteUserProfile } from "@/lib/user-profiles-repository";
 import {
   cancelStripeSubscription,
   getActiveStripeSubscription,
 } from "@/lib/stripe";
+import {
+  SESSION_COOKIE_NAME,
+  resolveVerifiedRequestAuth,
+} from "@/lib/job-sanitizer";
 
 /**
  * Checks whether Clerk keys are valid and active in the current deployment.
@@ -24,8 +29,19 @@ function isClerkActive(): boolean {
 }
 
 /**
+ * Removes matching user_profiles records via user-profiles-repository
+ * (memory cache, data/user-profiles.json, and Supabase user_profiles).
+ */
+async function purgeUserProfile(email: string, clerkUserId: string | null): Promise<void> {
+  await deleteUserProfile(email);
+  if (clerkUserId) {
+    await deleteUserProfile(clerkUserId);
+  }
+}
+
+/**
  * Resolves target email and optional Clerk user ID from server auth or request parameters.
- * In production with Clerk configured, enforces signed-in session and email ownership.
+ * In production, enforces Clerk session OR matching verified rwd_session cookie.
  */
 async function resolveAccountIdentity(req: Request): Promise<{
   email: string | null;
@@ -33,34 +49,12 @@ async function resolveAccountIdentity(req: Request): Promise<{
   cancelPlan: boolean;
   authError?: { status: number; message: string };
 }> {
-  let clerkUserId: string | null = null;
-  let clerkEmail: string | null = null;
-  const ownedClerkEmails = new Set<string>();
-  const clerkActive = isClerkActive();
-
-  if (clerkActive) {
-    try {
-      const authSession = await auth();
-      clerkUserId = authSession?.userId || null;
-      if (clerkUserId) {
-        const user = await currentUser();
-        clerkEmail =
-          user?.primaryEmailAddress?.emailAddress ||
-          user?.emailAddresses?.[0]?.emailAddress ||
-          null;
-        for (const entry of user?.emailAddresses || []) {
-          if (entry.emailAddress) {
-            ownedClerkEmails.add(entry.emailAddress.toLowerCase().trim());
-          }
-        }
-        if (clerkEmail) {
-          ownedClerkEmails.add(clerkEmail.toLowerCase().trim());
-        }
-      }
-    } catch (err) {
-      console.warn("[Account Deletion] Clerk session resolution bypassed:", err);
-    }
-  }
+  const {
+    clerkUserId,
+    verifiedClerkEmail,
+    ownedClerkEmails,
+    verifiedSessionEmail,
+  } = await resolveVerifiedRequestAuth(req);
 
   // Parse URL search parameters and JSON body for email and cancelPlan flags
   let bodyEmail: string | null = null;
@@ -94,9 +88,10 @@ async function resolveAccountIdentity(req: Request): Promise<{
     // Empty body or GET request
   }
 
-  // Production auth guard: verify signed-in Clerk user owns the target email
-  if (clerkActive && process.env.NODE_ENV === "production") {
-    if (!clerkUserId) {
+  // Production auth guard: require Clerk session OR verified rwd_session cookie owning the target email
+  if (process.env.NODE_ENV === "production") {
+    const hasClerkSession = Boolean(clerkUserId && ownedClerkEmails.size > 0);
+    if (!hasClerkSession && !verifiedSessionEmail) {
       return {
         email: null,
         clerkUserId: null,
@@ -108,7 +103,10 @@ async function resolveAccountIdentity(req: Request): Promise<{
       };
     }
 
-    if (bodyEmail && !ownedClerkEmails.has(bodyEmail)) {
+    const ownsTargetEmail = (target: string) =>
+      ownedClerkEmails.has(target) || verifiedSessionEmail === target;
+
+    if (bodyEmail && !ownsTargetEmail(bodyEmail)) {
       return {
         email: null,
         clerkUserId,
@@ -120,11 +118,14 @@ async function resolveAccountIdentity(req: Request): Promise<{
       };
     }
 
-    const verifiedEmail = (bodyEmail && ownedClerkEmails.has(bodyEmail) ? bodyEmail : clerkEmail)?.toLowerCase().trim() || null;
+    const verifiedEmail =
+      (bodyEmail && ownsTargetEmail(bodyEmail)
+        ? bodyEmail
+        : verifiedClerkEmail || verifiedSessionEmail)?.toLowerCase().trim() || null;
     return { email: verifiedEmail, clerkUserId, cancelPlan };
   }
 
-  const email = (clerkEmail || bodyEmail || "").toLowerCase().trim() || null;
+  const email = (verifiedClerkEmail || bodyEmail || verifiedSessionEmail || "").toLowerCase().trim() || null;
   return { email, clerkUserId, cancelPlan };
 }
 
@@ -214,9 +215,10 @@ async function processAccountDeletion(req: Request) {
       await expireCandidatePass(email);
     }
 
-    // 4. Remove candidate passes and subscriber records
+    // 4. Remove candidate passes, subscriber records, and user_profiles records
     await deleteCandidatePass(email);
     await deleteSubscriber(email);
+    await purgeUserProfile(email, clerkUserId);
 
     // 5. Delete Clerk user record if authenticated
     if (clerkUserId && isClerkActive()) {
@@ -228,10 +230,18 @@ async function processAccountDeletion(req: Request) {
       }
     }
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       success: true,
       message: "Your account and associated subscriptions have been successfully deleted.",
     });
+
+    const clearOpts = { path: "/", maxAge: 0, sameSite: "lax" as const };
+    response.cookies.set(SESSION_COOKIE_NAME, "", { ...clearOpts, httpOnly: true });
+    response.cookies.set("rwd_user_email", "", clearOpts);
+    response.cookies.set("onboarding_completed", "", clearOpts);
+    response.cookies.set("rwd_onboarding_completed", "", clearOpts);
+
+    return response;
   } catch (err) {
     console.error("[Account Deletion Error]:", err);
     return NextResponse.json(

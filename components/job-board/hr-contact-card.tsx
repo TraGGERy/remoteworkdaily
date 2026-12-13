@@ -3,8 +3,10 @@
 import React, { useState } from "react";
 import { Mail, Lock, Copy, Check, Send, ExternalLink, Video, Target, TrendingUp } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
+import { useHydratedUnmaskedJob } from "./company-name-gate";
 
 interface HrContactCardProps {
+  jobId?: string;
   employerEmail?: string | null;
   companyName: string;
   jobTitle: string;
@@ -45,14 +47,30 @@ function getVerifiedDirectHrEmail(email?: string | null): string | null {
   return trimmed;
 }
 
-export function HrContactCard({ employerEmail, companyName, jobTitle }: HrContactCardProps) {
+export function HrContactCard({ jobId, employerEmail, companyName, jobTitle }: HrContactCardProps) {
   const { hasActiveSubscription, openUpgradeModal } = useSubscription();
   const [copiedEmail, setCopiedEmail] = useState(false);
   const [copiedTemplate, setCopiedTemplate] = useState(false);
   const [activeAngle, setActiveAngle] = useState<OutreachAngle>("sniper_dm");
 
+  const isInputMasked = !companyName || companyName === "Hidden Company";
+  const hydratedJob = useHydratedUnmaskedJob({
+    jobId,
+    isMasked: isInputMasked,
+    hasActiveSubscription,
+  });
+
+  const resolvedCompany =
+    hasActiveSubscription && hydratedJob?.company ? hydratedJob.company : companyName;
+  const resolvedEmployerEmail =
+    hasActiveSubscription && hydratedJob?.employerEmail ? hydratedJob.employerEmail : employerEmail;
+  const isCompanyMasked =
+    !hasActiveSubscription || !resolvedCompany || resolvedCompany === "Hidden Company";
+
+  const templateCompany = isCompanyMasked ? "[Company Name]" : resolvedCompany;
+
   // Only surface a genuine, non-generic direct HR email (never fabricate careers@company.com or aggregator addresses)
-  const verifiedDirectEmail = getVerifiedDirectHrEmail(employerEmail);
+  const verifiedDirectEmail = isCompanyMasked ? null : getVerifiedDirectHrEmail(resolvedEmployerEmail);
 
   // Obfuscate email for non-paying users: e.g. s*****h@company.com
   const obfuscateEmail = (email: string) => {
@@ -65,28 +83,35 @@ export function HrContactCard({ employerEmail, companyName, jobTitle }: HrContac
   };
 
   // Targeted LinkedIn & Funding Search URLs ("The Sniper & Hidden Market Approach")
-  const hiringManagerSearchUrl = `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(
-    `${companyName} ("Head of Engineering" OR "Engineering Manager" OR "CTO" OR "VP" OR "Founder")`
-  )}`;
-  const recruiterSearchUrl = `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(
-    `${companyName} ("Technical Recruiter" OR "Talent Acquisition" OR "Head of People")`
-  )}`;
-  const fundingSignalsUrl = `https://www.google.com/search?q=${encodeURIComponent(
-    `"${companyName}" (raised OR funding OR seed OR "series a" OR "series b" OR hiring)`
-  )}`;
+  const searchTarget = isCompanyMasked ? jobTitle : resolvedCompany;
+  const hiringManagerSearchUrl = isCompanyMasked
+    ? ""
+    : `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(
+        `${searchTarget} ("Head of Engineering" OR "Engineering Manager" OR "CTO" OR "VP" OR "Founder")`
+      )}`;
+  const recruiterSearchUrl = isCompanyMasked
+    ? ""
+    : `https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(
+        `${searchTarget} ("Technical Recruiter" OR "Talent Acquisition" OR "Head of People")`
+      )}`;
+  const fundingSignalsUrl = isCompanyMasked
+    ? ""
+    : `https://www.google.com/search?q=${encodeURIComponent(
+        `"${searchTarget}" (raised OR funding OR seed OR "series a" OR "series b" OR hiring)`
+      )}`;
 
   const outreachTemplates: Record<OutreachAngle, { title: string; badge: string; body: string }> = {
     sniper_dm: {
       title: "⚡ Founder / Hiring Manager Sniper DM",
       badge: "Best for LinkedIn / X / Discord",
-      body: `Hi [Name] — saw ${companyName} just opened the ${jobTitle} role. I've shipped production systems in this exact stack and put together a tailored breakdown of how I can contribute in my first 30 days. Just submitted via your portal — worth a quick 5-min chat this week?`,
+      body: `Hi [Name] — saw ${templateCompany} just opened the ${jobTitle} role. I've shipped production systems in this exact stack and put together a tailored breakdown of how I can contribute in my first 30 days. Just submitted via your portal — worth a quick 5-min chat this week?`,
     },
     cold_email: {
       title: "📬 High-Signal Cold Email (A/B Tested)",
-      badge: `Subject: ${jobTitle} — Immediate Impact at ${companyName}`,
-      body: `Subject: ${jobTitle} at ${companyName} — High-Ownership Candidate
+      badge: `Subject: ${jobTitle} — Immediate Impact at ${templateCompany}`,
+      body: `Subject: ${jobTitle} at ${templateCompany} — High-Ownership Candidate
 
-Hi ${companyName} Hiring Team,
+Hi ${templateCompany} Hiring Team,
 
 I noticed your open ${jobTitle} role on Remote Work Daily and wanted to reach out directly before your inbox floods with generic applications.
 
@@ -100,11 +125,11 @@ Best regards,
     loom_pitch: {
       title: "🎥 60-Second Loom Video Pitch Companion",
       badge: "5–10x Higher Callback Rate",
-      body: `Subject: Recorded a 60-sec Loom for ${companyName}'s ${jobTitle} role 🎥
+      body: `Subject: Recorded a 60-sec Loom for ${templateCompany}'s ${jobTitle} role 🎥
 
 Hi [Name],
 
-Instead of just sending another static PDF into your ATS, I recorded a 60-second Loom video walking through how my recent work maps directly to ${companyName}'s ${jobTitle} roadmap:
+Instead of just sending another static PDF into your ATS, I recorded a 60-second Loom video walking through how my recent work maps directly to ${templateCompany}'s ${jobTitle} roadmap:
 
 👉 [Insert Your 60-Sec Loom Link Here]
 
@@ -142,7 +167,9 @@ Best,
               <span>🎯 Direct Sniper Outreach & Decision-Maker Kit</span>
             </h4>
             <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-              Bypass the 500+ applicant ATS black hole — reach {companyName}&apos;s hiring team directly
+              {isCompanyMasked
+                ? "Bypass the 500+ applicant ATS black hole — unlock company name & decision-maker links"
+                : `Bypass the 500+ applicant ATS black hole — reach ${resolvedCompany}'s hiring team directly`}
             </p>
           </div>
         </div>
@@ -158,38 +185,72 @@ Best,
         )}
       </div>
 
-      {/* 1-Click Decision Maker & Hidden Market Shortcuts (Available to ALL users) */}
+      {/* 1-Click Decision Maker & Hidden Market Shortcuts (Unlocked for active paid subscribers) */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <a
-          href={hiringManagerSearchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-sky-500 text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs"
-        >
-          <span className="truncate">🔍 Find Hiring Manager</span>
-          <ExternalLink className="w-3 h-3 text-sky-500 shrink-0" />
-        </a>
-        <a
-          href={recruiterSearchUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-sky-500 text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs"
-        >
-          <span className="truncate">🎯 Find Tech Recruiter</span>
-          <ExternalLink className="w-3 h-3 text-sky-500 shrink-0" />
-        </a>
-        <a
-          href={fundingSignalsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-emerald-500 text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs"
-        >
-          <span className="truncate flex items-center gap-1">
-            <TrendingUp className="w-3 h-3 text-emerald-500 shrink-0" />
-            <span>Funding & Growth News</span>
-          </span>
-          <ExternalLink className="w-3 h-3 text-emerald-500 shrink-0" />
-        </a>
+        {isCompanyMasked ? (
+          <>
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-[#FF4742] text-xs font-bold text-neutral-700 dark:text-neutral-300 flex items-center justify-between gap-1.5 transition-all shadow-2xs cursor-pointer"
+            >
+              <span className="truncate">🔍 Find Hiring Manager</span>
+              <Lock className="w-3 h-3 text-[#FF4742] shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-[#FF4742] text-xs font-bold text-neutral-700 dark:text-neutral-300 flex items-center justify-between gap-1.5 transition-all shadow-2xs cursor-pointer"
+            >
+              <span className="truncate">🎯 Find Tech Recruiter</span>
+              <Lock className="w-3 h-3 text-[#FF4742] shrink-0" />
+            </button>
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-[#FF4742] text-xs font-bold text-neutral-700 dark:text-neutral-300 flex items-center justify-between gap-1.5 transition-all shadow-2xs cursor-pointer"
+            >
+              <span className="truncate flex items-center gap-1">
+                <TrendingUp className="w-3 h-3 text-emerald-500 shrink-0" />
+                <span>Funding & Growth News</span>
+              </span>
+              <Lock className="w-3 h-3 text-[#FF4742] shrink-0" />
+            </button>
+          </>
+        ) : (
+          <>
+            <a
+              href={hiringManagerSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-sky-500 text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs"
+            >
+              <span className="truncate">🔍 Find Hiring Manager</span>
+              <ExternalLink className="w-3 h-3 text-sky-500 shrink-0" />
+            </a>
+            <a
+              href={recruiterSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-sky-500 text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs"
+            >
+              <span className="truncate">🎯 Find Tech Recruiter</span>
+              <ExternalLink className="w-3 h-3 text-sky-500 shrink-0" />
+            </a>
+            <a
+              href={fundingSignalsUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-emerald-500 text-xs font-bold text-neutral-800 dark:text-neutral-200 flex items-center justify-between gap-1.5 transition-all shadow-2xs"
+            >
+              <span className="truncate flex items-center gap-1">
+                <TrendingUp className="w-3 h-3 text-emerald-500 shrink-0" />
+                <span>Funding & Growth News</span>
+              </span>
+              <ExternalLink className="w-3 h-3 text-emerald-500 shrink-0" />
+            </a>
+          </>
+        )}
       </div>
 
       {/* Outreach Angle Selector (Sniper DM vs Cold Email vs Loom Pitch) */}
@@ -295,11 +356,29 @@ Best,
             </button>
           </div>
         )
+      ) : isCompanyMasked ? (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-3 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400">
+          <div className="flex items-start gap-2.5">
+            <Lock className="w-4 h-4 text-[#FF4742] shrink-0 mt-0.5" />
+            <p className="leading-relaxed">
+              <strong className="text-neutral-800 dark:text-neutral-200">Company identity, LinkedIn decision-maker shortcuts &amp; direct HR contacts are locked.</strong>{" "}
+              Upgrade to unlock the hiring company name and reach decision-makers directly.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={openUpgradeModal}
+            className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-gradient-to-r from-sky-600 to-[#FF4742] hover:opacity-95 text-white text-xs font-black shadow-xs flex items-center justify-center gap-1.5 shrink-0 cursor-pointer"
+          >
+            <Lock className="w-3 h-3" />
+            <span>Unlock Contacts</span>
+          </button>
+        </div>
       ) : (
         <div className="flex items-start gap-2.5 p-3 rounded-xl bg-white/80 dark:bg-neutral-900/80 border border-neutral-200 dark:border-neutral-800 text-xs text-neutral-600 dark:text-neutral-400">
           <Mail className="w-4 h-4 text-sky-500 shrink-0 mt-0.5" />
           <p className="leading-relaxed">
-            <strong className="text-neutral-800 dark:text-neutral-200">No public HR email listed by {companyName}.</strong>{" "}
+            <strong className="text-neutral-800 dark:text-neutral-200">No public HR email listed by {resolvedCompany}.</strong>{" "}
             We never guess fake <span className="font-mono text-[11px]">careers@</span> inboxes — use the{" "}
             <strong className="text-neutral-800 dark:text-neutral-200">1-Click LinkedIn Hiring Manager &amp; Recruiter links</strong>{" "}
             and <strong className="text-neutral-800 dark:text-neutral-200">Copy-Ready DM / Loom Pitch</strong> above to reach decision-makers directly.

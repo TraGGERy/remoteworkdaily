@@ -4,11 +4,14 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "../theme/theme-toggle";
 import { AuthButtons } from "../auth/auth-buttons";
-import { Menu, X } from "lucide-react";
+import { useSubscription } from "../auth/subscription-context";
+import { Menu, X, Lock, Sparkles } from "lucide-react";
 import { BrandIcon } from "./brand-icon";
 
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { isSignedIn, isOnboardingCompleted, hasActiveSubscription, openUpgradeModal } =
+    useSubscription();
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md">
@@ -31,7 +34,13 @@ export function Header() {
         </div>
 
         {/* Center/Desktop navigation shortcuts */}
-        <nav className="hidden lg:flex items-center gap-6 text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+          <Link
+            href="/"
+            className="hover:text-[#FF4742] transition-colors"
+          >
+            Browse Jobs
+          </Link>
           <Link
             href="/remote-dev-jobs"
             className="hover:text-[#FF4742] transition-colors"
@@ -51,10 +60,10 @@ export function Header() {
             Marketing
           </Link>
           <Link
-            href="/remote-exec-jobs"
+            href="/dashboard"
             className="hover:text-[#FF4742] transition-colors"
           >
-            Product & Ops
+            Dashboard
           </Link>
           <Link
             href="/features"
@@ -70,10 +79,9 @@ export function Header() {
           </Link>
           <Link
             href="/pro"
-            data-ml-goal="pricing_cta"
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-300 dark:border-amber-800 text-xs font-extrabold text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/80 transition-colors"
+            className="hover:text-[#FF4742] transition-colors"
           >
-            <span>⚡ Pro Access</span>
+            Pro
           </Link>
           <Link
             href="/tools/cv-tailor"
@@ -85,15 +93,33 @@ export function Header() {
 
         {/* Right: Actions */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-          {/* Primary Candidate CTA */}
-          <Link
-            href="/pro"
-            data-ml-goal="pricing_cta"
-            className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-sm hover:shadow transition-all active:scale-95"
-          >
-            <span>Pro (From $3.99/wk)</span>
-            <span>→</span>
-          </Link>
+          {/* Primary Candidate Conversion CTA */}
+          {isSignedIn && !isOnboardingCompleted ? (
+            <Link
+              href="/onboarding"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all active:scale-95"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Complete Onboarding →</span>
+            </Link>
+          ) : !hasActiveSubscription ? (
+            <button
+              type="button"
+              onClick={openUpgradeModal}
+              data-ml-goal="pricing_cta"
+              className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-sm hover:shadow transition-all active:scale-95 cursor-pointer"
+            >
+              <Lock className="w-3.5 h-3.5" />
+              <span>Unlock Companies ($3.99/wk)</span>
+            </button>
+          ) : (
+            <Link
+              href="/dashboard"
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-extrabold rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition-colors"
+            >
+              <span>✓ Pro Unlocked</span>
+            </Link>
+          )}
 
           {/* Auth & Theme buttons */}
           <AuthButtons />
@@ -114,6 +140,20 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="lg:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-4 py-4 space-y-3">
           <div className="grid grid-cols-2 gap-2 text-sm">
+            <Link
+              href="/"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
+            >
+              🔍 Browse Jobs
+            </Link>
+            <Link
+              href="/dashboard"
+              onClick={() => setMobileMenuOpen(false)}
+              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
+            >
+              👤 Account &amp; Alerts
+            </Link>
             <Link
               href="/remote-dev-jobs"
               onClick={() => setMobileMenuOpen(false)}
@@ -136,13 +176,6 @@ export function Header() {
               📈 Marketing
             </Link>
             <Link
-              href="/remote-exec-jobs"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
-            >
-              ⚡ Product & Ops
-            </Link>
-            <Link
               href="/features"
               onClick={() => setMobileMenuOpen(false)}
               className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
@@ -158,29 +191,49 @@ export function Header() {
             </Link>
             <Link
               href="/pro"
-              data-ml-goal="pricing_cta"
               onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 font-bold text-amber-700 dark:text-amber-300 col-span-2 border border-amber-200 dark:border-amber-800/60"
+              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200 col-span-2"
             >
-              <span>⚡ Pro Plans (From $3.99/week)</span>
+              🚀 Direct ATS Pro Plans
             </Link>
             <Link
               href="/tools/cv-tailor"
               onClick={() => setMobileMenuOpen(false)}
               className="p-3 min-h-[44px] flex items-center gap-2 rounded-xl bg-red-50 dark:bg-red-950/40 font-bold text-[#FF4742] col-span-2 border border-red-200 dark:border-red-900/60"
             >
-              <span>✨ AI CV & Cover Letter Studio (PDF)</span>
+              <span>✨ AI CV &amp; Cover Letter Studio (PDF)</span>
             </Link>
           </div>
           <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex justify-center">
-            <Link
-              href="/pro"
-              data-ml-goal="pricing_cta"
-              onClick={() => setMobileMenuOpen(false)}
-              className="w-full min-h-[44px] py-3 flex items-center justify-center text-center text-sm font-bold rounded-xl bg-[#FF4742] text-white shadow-sm"
-            >
-              Unlock Early Access — From $3.99/week
-            </Link>
+            {isSignedIn && !isOnboardingCompleted ? (
+              <Link
+                href="/onboarding"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full min-h-[44px] py-3 flex items-center justify-center text-center text-sm font-bold rounded-xl bg-blue-600 text-white shadow-sm"
+              >
+                Complete Onboarding &rarr;
+              </Link>
+            ) : !hasActiveSubscription ? (
+              <button
+                type="button"
+                data-ml-goal="pricing_cta"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  openUpgradeModal();
+                }}
+                className="w-full min-h-[44px] py-3 flex items-center justify-center text-center text-sm font-bold rounded-xl bg-[#FF4742] text-white shadow-sm cursor-pointer"
+              >
+                Unlock Company Names — From $3.99/week
+              </button>
+            ) : (
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-full min-h-[44px] py-3 flex items-center justify-center text-center text-sm font-bold rounded-xl bg-emerald-600 text-white shadow-sm"
+              >
+                Manage Pro Account &rarr;
+              </Link>
+            )}
           </div>
         </div>
       )}

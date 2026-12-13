@@ -12,6 +12,7 @@ import {
   isRecentPost,
   isEarlyAccessJob,
 } from "@/lib/utils";
+import { isPostedTodayUtcOrRecent } from "@/lib/filter-jobs";
 import { CheckCircle, Globe, MapPin, DollarSign, Pin, Sparkles, Lock, Flame, Users, ShieldCheck, Clock, Award } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
 import { GovernmentEasyApplyModal } from "./government-easy-apply-modal";
@@ -32,7 +33,7 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
   const isWorldwide = isTrueWorldwideJob(job.location, job.workArrangement, job.workplaceType);
   const competition = getCompetitionSignal(job.appliesCount, job.postedAt);
   const isDirectAts = Boolean(job.source === "ats" || job.atsProvider || job.isDirectCompanyPost);
-  const isNewToday = isRecentPost(job.postedAt);
+  const isNewToday = isPostedTodayUtcOrRecent(job.postedAt) || isRecentPost(job.postedAt);
   const isGovJob = Boolean(job.isPublicSector || job.isGovernment);
 
   // Deadline countdown calculation
@@ -52,9 +53,10 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
     }
   }
 
-  // Pro Early Access check (< 24h old across all categories: Marketing, Executive, Dev, etc.)
+  // Pro Early Access check (< 6h old across all categories: Marketing, Executive, Dev, etc.)
   const isEarlyAccess = isEarlyAccessJob(job.postedAt);
-  const isLockedEarlyAccess = isEarlyAccess && !hasActiveSubscription;
+  const isCompanyLocked = !hasActiveSubscription || !job.company || job.company === "Hidden Company";
+  const isEarlyAccessLocked = isEarlyAccess && !hasActiveSubscription;
 
   return (
     <div
@@ -75,10 +77,19 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
       <div className="flex items-center gap-3.5 w-full md:w-auto min-w-0">
         {/* Company Avatar */}
         <div className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-neutral-100 dark:bg-neutral-800 flex items-center justify-center shrink-0 overflow-hidden border border-neutral-200 dark:border-neutral-700">
-          {isLockedEarlyAccess ? (
-            <div className="flex flex-col items-center justify-center text-amber-600 dark:text-amber-400">
+          {isCompanyLocked ? (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                openUpgradeModal();
+              }}
+              aria-label="Unlock company logo and name"
+              title="Unlock company name & direct ATS link"
+              className="w-full h-full flex items-center justify-center bg-gradient-to-br from-amber-500/15 to-red-500/15 text-[#FF4742] cursor-pointer hover:opacity-85 transition-opacity"
+            >
               <Lock className="w-4 h-4" />
-            </div>
+            </button>
           ) : job.companyLogo ? (
             <img
               src={job.companyLogo}
@@ -96,18 +107,28 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
         {/* Position & Company Info */}
         <div className="flex flex-col min-w-0 pr-2">
           <div className="flex items-center gap-1.5 flex-wrap">
-            {isLockedEarlyAccess ? (
-              <span className="font-semibold text-xs text-neutral-400 truncate flex items-center gap-1">
-                <span className="blur-[3px] select-none">{job.company}</span>
-                <span className="text-[10px] text-amber-600 dark:text-amber-400 font-extrabold">(Pro Early Access)</span>
-              </span>
+            {isCompanyLocked ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openUpgradeModal();
+                }}
+                className="font-semibold text-xs text-neutral-500 dark:text-neutral-400 truncate inline-flex items-center gap-1.5 cursor-pointer group/unlock"
+              >
+                <span className="blur-[5px] select-none">Verified Employer</span>
+                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 text-[10px] font-black group-hover/unlock:bg-[#FF4742] group-hover/unlock:text-white group-hover/unlock:border-[#FF4742] transition-colors">
+                  <Lock className="w-2.5 h-2.5" />
+                  <span>Unlock</span>
+                </span>
+              </button>
             ) : (
               <span className="font-semibold text-xs text-neutral-500 dark:text-neutral-400 truncate">
                 {job.company}
               </span>
             )}
 
-            {!isLockedEarlyAccess && job.verified && (
+            {!isCompanyLocked && job.verified && (
               <CheckCircle className="w-3.5 h-3.5 text-sky-500 fill-sky-500/20 shrink-0" />
             )}
 
@@ -201,7 +222,7 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
             {isNewToday && !isEarlyAccess && (
               <span className="inline-flex items-center gap-0.5 text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/70">
                 <Sparkles className="w-2.5 h-2.5" />
-                <span>Today</span>
+                <span>Latest Today</span>
               </span>
             )}
           </div>
@@ -256,7 +277,7 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
       <div className="mt-3 md:mt-0 flex flex-wrap items-center justify-between md:justify-end gap-2 w-full md:w-auto pt-2 md:pt-0 border-t md:border-t-0 border-neutral-100 dark:border-neutral-800 min-w-0">
         {/* Tag pills */}
         <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-          {job.tags.slice(0, 4).map((tag) => (
+          {(job.tags || []).slice(0, 4).map((tag) => (
             <button
               key={tag}
               onClick={(e) => {
@@ -290,11 +311,16 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
 
           {isGovJob && (
             <button
+              type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                setShowGovModal(true);
+                if (!hasActiveSubscription) {
+                  openUpgradeModal();
+                } else {
+                  setShowGovModal(true);
+                }
               }}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-black bg-[#003399] hover:bg-[#002266] text-white transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5"
+              className="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-black bg-[#003399] hover:bg-[#002266] text-white transition-all shadow-md active:scale-95 flex items-center justify-center gap-1.5 cursor-pointer"
               title="Open Public Sector Easy Apply Assistant (Europass & UN P11)"
             >
               <Sparkles className="w-3.5 h-3.5 text-amber-300" />
@@ -305,21 +331,21 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
           <button
             onClick={(e) => {
               e.stopPropagation();
-              if (isLockedEarlyAccess) {
+              if (isEarlyAccessLocked) {
                 openUpgradeModal();
               } else {
                 onToggleSelect();
               }
             }}
             className={`min-h-[40px] px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 active:scale-95 ${
-              isLockedEarlyAccess
+              isEarlyAccessLocked
                 ? "bg-gradient-to-r from-amber-500 to-[#FF4742] text-white shadow-md shadow-red-500/20"
                 : isSelected
                 ? "bg-[#FF4742] text-white"
                 : "bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:bg-[#FF4742] dark:hover:bg-[#FF4742] dark:hover:text-white"
             }`}
           >
-            {isLockedEarlyAccess ? (
+            {isEarlyAccessLocked ? (
               <>
                 <Lock className="w-3.5 h-3.5" />
                 <span>Unlock Early</span>
@@ -336,7 +362,7 @@ export function JobRow({ job, isSelected, onToggleSelect, onTagClick }: JobRowPr
       </div>
 
       {/* Government Easy Apply Assistant Modal */}
-      {isGovJob && (
+      {isGovJob && hasActiveSubscription && (
         <GovernmentEasyApplyModal
           job={job}
           isOpen={showGovModal}

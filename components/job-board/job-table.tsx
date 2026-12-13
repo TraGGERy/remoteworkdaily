@@ -72,7 +72,7 @@ export function JobTable({
   const isPaywallActive = !hasActiveSubscription && jobs.length > (isTasksFiltered ? TASK_PREVIEW_LIMIT : STANDARD_PREVIEW_LIMIT);
 
   let previewJobs: Job[] = [];
-  let blurredPaywalledJobs: Job[] = [];
+  const blurredPaywalledJobs: Job[] = [];
 
   if (isPaywallActive) {
     let taskCount = 0;

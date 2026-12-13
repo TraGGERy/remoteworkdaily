@@ -43,13 +43,20 @@ export function FilterBar({
     onUpdateFilters({ query: localQuery });
   };
 
+  const selectedCategoryIds =
+    Array.isArray(filters.categories) && filters.categories.length > 0
+      ? filters.categories.filter((c) => c && c !== "all")
+      : filters.category && filters.category !== "all" && filters.category !== ""
+      ? [filters.category]
+      : [];
+
   // Count active search criteria
   let activeFilterCount = 0;
   if (filters.query) activeFilterCount++;
   if (filters.freshness && filters.freshness !== "all") activeFilterCount++;
   if (filters.experienceLevel && filters.experienceLevel !== "all") activeFilterCount++;
   if (filters.workplaceType && filters.workplaceType !== "all") activeFilterCount++;
-  if (filters.category && filters.category !== "all" && filters.category !== "") activeFilterCount++;
+  activeFilterCount += selectedCategoryIds.length;
   if (filters.location) activeFilterCount++;
   if (filters.minSalary > 0) activeFilterCount++;
   if (filters.worldwideOnly) activeFilterCount++;
@@ -100,12 +107,18 @@ export function FilterBar({
       onRemove: () => onUpdateFilters({ workplaceType: "all" }),
     });
   }
-  if (filters.category && filters.category !== "all" && filters.category !== "") {
-    const cat = ROLE_CATEGORIES.find((c) => c.id === filters.category);
+  for (const catId of selectedCategoryIds) {
+    const cat = ROLE_CATEGORIES.find((c) => c.id === catId);
     activeChips.push({
-      key: "category",
-      label: cat ? `${cat.icon} ${cat.label}` : `🎯 ${filters.category}`,
-      onRemove: () => onUpdateFilters({ category: "" }),
+      key: `category-${catId}`,
+      label: cat ? `${cat.icon} ${cat.label}` : `🎯 ${catId}`,
+      onRemove: () => {
+        const next = selectedCategoryIds.filter((id) => id !== catId);
+        onUpdateFilters({
+          categories: next,
+          category: next.length === 1 ? next[0] : "",
+        });
+      },
     });
   }
   if (filters.location) {

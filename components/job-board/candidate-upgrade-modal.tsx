@@ -98,14 +98,31 @@ export function CandidateUpgradeModal() {
     setRestoreStatus("idle");
     try {
       const cleanEmail = restoreEmail.trim().toLowerCase();
-      const res = await fetch(`/api/user/subscription?email=${encodeURIComponent(cleanEmail)}`);
+      const sessionRes = await fetch("/api/user/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email: cleanEmail }),
+      });
+
+      if (!sessionRes.ok) {
+        setRestoreStatus("error");
+        return;
+      }
+
+      const sessionData = await sessionRes.json().catch(() => ({}));
+      const res = await fetch(`/api/user/subscription?email=${encodeURIComponent(cleanEmail)}`, {
+        credentials: "include",
+      });
       const data = await res.json();
-      if (data.active) {
+      if (data.active || sessionData.hasActiveSubscription) {
         setRestoreStatus("success");
         simulateSubscription(true, data.pass?.plan || "monthly");
         if (typeof window !== "undefined") {
           localStorage.setItem("rwd_onboarding_completed", "true");
           localStorage.setItem("remotework_user_email", cleanEmail);
+          document.cookie =
+            "rwd_onboarding_completed=true; path=/; max-age=31536000; SameSite=Lax";
         }
         await refreshSubscription();
         setTimeout(() => {

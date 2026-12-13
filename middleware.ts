@@ -15,17 +15,26 @@ const isProtectedRoute = createRouteMatcher([
 
 const middleware = isClerkConfigured
   ? clerkMiddleware(async (auth, req) => {
-      // Intentionally do not call await auth.protect() on /dashboard so email-onboarded
+      // Intentionally skip auth.protect() on /dashboard so email-onboarded
       // and Stripe-subscribed candidates can view their dashboard without being redirected to /sign-in.
 
       const { userId, sessionClaims } = await auth();
+      if (isProtectedRoute(req) && !userId) {
+        // Unauthenticated visitors may view the /dashboard preview without being forced to /sign-in
+        return NextResponse.next();
+      }
       if (userId) {
         const claims = sessionClaims as Record<string, unknown> | undefined;
         const metadata = (claims?.metadata || claims?.publicMetadata) as Record<string, unknown> | undefined;
+        const unsafeMetadata = claims?.unsafeMetadata as Record<string, unknown> | undefined;
         const cookieCompleted =
           req.cookies.get("onboarding_completed")?.value === "true" ||
           req.cookies.get("rwd_onboarding_completed")?.value === "true";
-        const isOnboardingCompleted = metadata?.onboardingComplete === true || cookieCompleted;
+        const isOnboardingCompleted =
+          metadata?.onboardingComplete === true ||
+          metadata?.onboarding_completed === true ||
+          unsafeMetadata?.onboarding_completed === true ||
+          cookieCompleted;
 
         const pathname = req.nextUrl.pathname;
         const isExcluded =

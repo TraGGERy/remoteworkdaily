@@ -16,6 +16,8 @@ import {
   Users,
   Search,
   DollarSign,
+  Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import {
   CareerHoundLogo,
@@ -39,14 +41,37 @@ import {
   PricingPlanId,
 } from "@/lib/onboarding/types";
 import { useSubscription } from "@/components/auth/subscription-context";
+import { ROLE_CATEGORIES, normalizeCategoryIds } from "@/lib/constants";
 
 const LOCAL_STORAGE_KEY = "careerhound_onboarding_draft";
+const SELECTABLE_CATEGORIES = ROLE_CATEGORIES.filter((c) => c.id !== "all");
 
 export function CareerHoundOnboardingFlow() {
   const router = useRouter();
-  const { markOnboardingCompleted, isOnboardingCompleted, hasActiveSubscription, isLoading } =
-    useSubscription();
+  const {
+    isSignedIn,
+    userEmail,
+    markOnboardingCompleted,
+    isOnboardingCompleted,
+    hasActiveSubscription,
+    isLoading,
+    selectedCategories: contextSelectedCategories,
+    updateSelectedCategories,
+    refreshSubscription,
+  } = useSubscription();
   const [state, setState] = useState<OnboardingState>(INITIAL_ONBOARDING_STATE);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const stored = localStorage.getItem("rwd_selected_categories");
+        if (stored) {
+          const parsed = JSON.parse(stored);
+          if (Array.isArray(parsed)) return normalizeCategoryIds(parsed);
+        }
+      } catch {}
+    }
+    return [];
+  });
   const [currentTitleInput, setCurrentTitleInput] = useState("");
   const [isProcessingCheckout, setIsProcessingCheckout] = useState(false);
   const [showEmailModal, setShowEmailModal] = useState(false);
@@ -54,6 +79,7 @@ export function CareerHoundOnboardingFlow() {
   const [checkoutSuccess, setCheckoutSuccess] = useState(false);
 
   const hasCheckedInitialRedirect = useRef(false);
+  const draftPromiseRef = useRef<Promise<void> | null>(null);
 
   // If user already completed onboarding or has active subscription, redirect to dashboard unless retaking
   useEffect(() => {
@@ -61,7 +87,7 @@ export function CareerHoundOnboardingFlow() {
     if (hasCheckedInitialRedirect.current) return;
     hasCheckedInitialRedirect.current = true;
 
-    if (isOnboardingCompleted || hasActiveSubscription) {
+    if ((isSignedIn && isOnboardingCompleted) || isOnboardingCompleted || hasActiveSubscription) {
       if (typeof window !== "undefined") {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get("retake") !== "true") {
@@ -69,7 +95,22 @@ export function CareerHoundOnboardingFlow() {
         }
       }
     }
-  }, [isLoading, isOnboardingCompleted, hasActiveSubscription, router]);
+  }, [isLoading, isSignedIn, isOnboardingCompleted, hasActiveSubscription, router]);
+
+  // Pre-fill email if user is already signed in
+  useEffect(() => {
+    if (userEmail && userEmail.includes("@")) {
+      setState((prev) => (prev.candidateEmail ? prev : { ...prev, candidateEmail: userEmail }));
+      setEmailInput((prev) => prev || userEmail);
+    }
+  }, [userEmail]);
+
+  // Sync categories from SubscriptionContext if local selection is still empty
+  useEffect(() => {
+    if (selectedCategoryIds.length === 0 && contextSelectedCategories.length > 0) {
+      setSelectedCategoryIds(normalizeCategoryIds(contextSelectedCategories));
+    }
+  }, [contextSelectedCategories, selectedCategoryIds.length]);
 
   // Restore draft state from localStorage if available
   useEffect(() => {
@@ -84,6 +125,9 @@ export function CareerHoundOnboardingFlow() {
             ...parsed,
             ...(isRetake ? { currentStep: 1 } : {}),
           }));
+          if (Array.isArray(parsed.selectedCategories) && parsed.selectedCategories.length > 0) {
+            setSelectedCategoryIds(normalizeCategoryIds(parsed.selectedCategories));
+          }
           if (parsed.jobTitles && parsed.jobTitles.length > 0) {
             setCurrentTitleInput((prev) => (!prev ? parsed.jobTitles[0] || "" : prev));
           }
@@ -98,11 +142,15 @@ export function CareerHoundOnboardingFlow() {
   }, []);
 
   // Save changes to localStorage
-  const saveState = (updated: Partial<OnboardingState>) => {
+  const saveState = (updated: Partial<OnboardingState>, categoryIdsOverride?: string[]) => {
+    const activeCats = categoryIdsOverride ?? selectedCategoryIds;
     setState((prev) => {
       const next = { ...prev, ...updated };
       try {
-        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+        localStorage.setItem(
+          LOCAL_STORAGE_KEY,
+          JSON.stringify({ ...next, selectedCategories: activeCats })
+        );
       } catch {
         // Ignore write errors
       }
@@ -110,11 +158,22 @@ export function CareerHoundOnboardingFlow() {
     });
   };
 
+  const getEffectiveCategories = (
+    categoryOverride?: string[],
+    titlesOverride?: string[]
+  ): string[] => {
+    const cats = categoryOverride ?? selectedCategoryIds;
+    const titles = titlesOverride ?? state.jobTitles;
+    if (cats.length > 0) return normalizeCategoryIds(cats);
+    return normalizeCategoryIds(titles);
+  };
+
   // Helper to persist draft profile to backend
   const persistProfileDraft = async (emailOverride?: string, isCompleted: boolean = false) => {
     const activeEmail =
       emailOverride ||
       state.candidateEmail ||
+      userEmail ||
       (typeof window !== "undefined"
         ? localStorage.getItem("remotework_user_email") || ""
         : "");
@@ -126,6 +185,20 @@ export function CareerHoundOnboardingFlow() {
         // Ignore write errors
       }
     }
+
+    const effectiveCategories = getEffectiveCategories();
+    if (effectiveCategories.length > 0 && typeof window !== "undefined") {
+      try {
+        localStorage.setItem("rwd_selected_categories", JSON.stringify(effectiveCategories));
+      } catch {}
+    }
+
+    const targetRolesPayload =
+      state.jobTitles.length > 0
+        ? state.jobTitles
+        : effectiveCategories.map(
+            (id) => ROLE_CATEGORIES.find((c) => c.id === id)?.label || id
+          );
 
     const parsedMinSalary = (() => {
       if (state.salaryExpectation.includes("150k+")) return 150000;
@@ -142,7 +215,8 @@ export function CareerHoundOnboardingFlow() {
         body: JSON.stringify({
           email: activeEmail.trim().toLowerCase(),
           onboardingCompleted: isCompleted,
-          targetRoles: state.jobTitles,
+          selectedCategories: effectiveCategories,
+          targetRoles: targetRolesPayload,
           seniority: state.experienceLevel || "Mid-level",
           minSalary: parsedMinSalary,
           workType: state.jobTypes.join(", ") || "Remote",
@@ -171,7 +245,8 @@ export function CareerHoundOnboardingFlow() {
           body: JSON.stringify({
             email: activeEmail.trim().toLowerCase(),
             source: "onboarding_step_8",
-            targetRoles: state.jobTitles,
+            selectedCategories: effectiveCategories,
+            targetRoles: targetRolesPayload,
             seniority: state.experienceLevel || "Mid-level",
             minSalary: parsedMinSalary,
             workType: state.jobTypes.join(", ") || "Remote",
@@ -195,7 +270,18 @@ export function CareerHoundOnboardingFlow() {
         finalTitles = [...finalTitles, currentTitleInput.trim()];
         saveState({ jobTitles: finalTitles });
       }
-      if (finalTitles.length === 0) return;
+      if (finalTitles.length === 0 && selectedCategoryIds.length === 0) return;
+
+      const effectiveCategories = getEffectiveCategories(selectedCategoryIds, finalTitles);
+      if (effectiveCategories.length > 0) {
+        if (selectedCategoryIds.length === 0) {
+          setSelectedCategoryIds(effectiveCategories);
+        }
+        try {
+          localStorage.setItem("rwd_selected_categories", JSON.stringify(effectiveCategories));
+        } catch {}
+        saveState({ jobTitles: finalTitles }, effectiveCategories);
+      }
     }
 
     if (state.currentStep === 2 && !state.experienceLevel) return;
@@ -212,7 +298,7 @@ export function CareerHoundOnboardingFlow() {
       saveState({ currentStep: nextStep });
       if (nextStep === 13) {
         // Automatically persist collected candidate profile data upon entering paywall
-        persistProfileDraft();
+        draftPromiseRef.current = persistProfileDraft();
       }
     }
   };
@@ -224,6 +310,18 @@ export function CareerHoundOnboardingFlow() {
   };
 
   // --- Step 1 helpers ---
+  const handleToggleCategory = (categoryId: string) => {
+    const exists = selectedCategoryIds.includes(categoryId);
+    const updated = exists
+      ? selectedCategoryIds.filter((id) => id !== categoryId)
+      : [...selectedCategoryIds, categoryId];
+    setSelectedCategoryIds(updated);
+    try {
+      localStorage.setItem("rwd_selected_categories", JSON.stringify(updated));
+    } catch {}
+    saveState({}, updated);
+  };
+
   const handleAddTitle = (title: string) => {
     const trimmed = title.trim();
     if (!trimmed) return;
@@ -313,6 +411,13 @@ export function CareerHoundOnboardingFlow() {
     setIsProcessingCheckout(true);
     saveState({ candidateEmail: email });
 
+    const effectiveCategories = getEffectiveCategories();
+
+    if (draftPromiseRef.current) {
+      await draftPromiseRef.current.catch(() => {});
+      draftPromiseRef.current = null;
+    }
+
     // 1. Persist full candidate profile data
     await persistProfileDraft(email);
 
@@ -323,6 +428,7 @@ export function CareerHoundOnboardingFlow() {
       body: JSON.stringify({
         flow: "candidate_13_step",
         email: email.trim().toLowerCase(),
+        selectedCategories: effectiveCategories,
         targetRoles: state.jobTitles,
         experienceLevel: state.experienceLevel,
         salaryExpectation: state.salaryExpectation,
@@ -343,6 +449,7 @@ export function CareerHoundOnboardingFlow() {
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           planId: state.selectedPricingPlan,
+          selectedCategories: effectiveCategories,
           ml_visitor_id: typeof window !== "undefined" ? window.minilytics?.attribution?.()?.ml_visitor_id : undefined,
           ml_session_id: typeof window !== "undefined" ? window.minilytics?.attribution?.()?.ml_session_id : undefined,
         }),
@@ -351,13 +458,16 @@ export function CareerHoundOnboardingFlow() {
       const data = await res.json();
       if (data.url) {
         await markOnboardingCompleted();
+        await updateSelectedCategories(effectiveCategories);
         window.location.href = data.url;
       } else if (data.success) {
         await markOnboardingCompleted();
+        await updateSelectedCategories(effectiveCategories);
         if (typeof window !== "undefined") {
           localStorage.setItem("remotework_active_subscription", "true");
           localStorage.setItem("remotework_user_email", email.trim().toLowerCase());
         }
+        await refreshSubscription();
         setCheckoutSuccess(true);
         setShowEmailModal(false);
       } else {
@@ -371,11 +481,32 @@ export function CareerHoundOnboardingFlow() {
     }
   };
 
+  const handleCompleteFreePreview = async (destination: "/" | "/dashboard" = "/") => {
+    const effectiveCategories = getEffectiveCategories();
+    if (draftPromiseRef.current) {
+      await draftPromiseRef.current.catch(() => {});
+      draftPromiseRef.current = null;
+    }
+    await persistProfileDraft(undefined, true);
+    await markOnboardingCompleted();
+    await updateSelectedCategories(effectiveCategories);
+    await refreshSubscription();
+    if (destination === "/dashboard") {
+      router.replace("/dashboard");
+    } else {
+      router.push("/");
+    }
+  };
+
   // Step progression validation gate
   const canProceed = () => {
     switch (state.currentStep) {
       case 1:
-        return state.jobTitles.length > 0 || currentTitleInput.trim().length > 0;
+        return (
+          selectedCategoryIds.length > 0 ||
+          state.jobTitles.length > 0 ||
+          currentTitleInput.trim().length > 0
+        );
       case 2:
         return Boolean(state.experienceLevel);
       case 3:
@@ -448,7 +579,7 @@ export function CareerHoundOnboardingFlow() {
             </div>
           )}
 
-          {/* STEP 1: Desired Job Title */}
+          {/* STEP 1: Job Categories & Desired Job Title */}
           {state.currentStep === 1 && (
             <div className="space-y-6 animate-in fade-in duration-200">
               <div className="space-y-2">
@@ -456,11 +587,50 @@ export function CareerHoundOnboardingFlow() {
                   What&apos;s your desired job title?
                 </h1>
                 <p className="text-sm text-slate-500 font-normal">
-                  Select all that apply
+                  Pick your job categories below or add specific roles — select all that apply
                 </p>
               </div>
 
+              {/* Canonical Job Category Pills */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                    Job Categories
+                  </span>
+                  {selectedCategoryIds.length > 0 && (
+                    <span className="text-xs font-semibold text-blue-600">
+                      {selectedCategoryIds.length} selected
+                    </span>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {SELECTABLE_CATEGORIES.map((cat) => {
+                    const isSelected = selectedCategoryIds.includes(cat.id);
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => handleToggleCategory(cat.id)}
+                        data-category-id={cat.id}
+                        className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs sm:text-sm font-medium transition-all cursor-pointer ${
+                          isSelected
+                            ? "border-2 border-blue-600 bg-blue-50/20 text-blue-900 ring-1 ring-blue-600/30 font-semibold"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                        }`}
+                      >
+                        <span>{cat.icon}</span>
+                        <span>{cat.label}</span>
+                        {isSelected && <Check className="w-3.5 h-3.5 text-blue-600" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="space-y-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block">
+                  Specific Roles (Optional if categories selected)
+                </span>
                 <div className="w-full min-h-[52px] px-4 py-2.5 bg-white border border-slate-200 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-100 rounded-xl transition-all flex flex-wrap items-center gap-2 shadow-xs">
                   {state.jobTitles.map((title) => (
                     <span
@@ -950,20 +1120,45 @@ export function CareerHoundOnboardingFlow() {
                     Direct hiring portal links and AI keywords are unlocked for{" "}
                     <strong>{state.candidateEmail}</strong>.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => router.push("/")}
-                    className="w-full py-3.5 rounded-xl font-bold bg-slate-950 text-white hover:bg-slate-800 cursor-pointer"
-                  >
-                    Start Applying Direct
-                  </button>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <button
+                      type="button"
+                      onClick={() => router.push("/")}
+                      className="flex-1 py-3.5 rounded-xl font-bold bg-slate-950 text-white hover:bg-slate-800 cursor-pointer"
+                    >
+                      Start Applying Direct
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => router.replace("/dashboard")}
+                      className="flex-1 py-3.5 rounded-xl font-bold border border-slate-300 bg-white text-slate-900 hover:bg-slate-50 cursor-pointer"
+                    >
+                      Go to Account Dashboard
+                    </button>
+                  </div>
                 </div>
               ) : (
                 <>
-                  <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-                    From no responses to getting your{" "}
-                    <span className="font-black text-black">dream job</span>
-                  </h1>
+                  <div className="space-y-3">
+                    {getEffectiveCategories().length > 0 && (
+                      <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-semibold text-blue-800">
+                        <Sparkles className="w-3.5 h-3.5 text-blue-600" />
+                        <span>
+                          Your personalized stream:{" "}
+                          {getEffectiveCategories()
+                            .map((id) => ROLE_CATEGORIES.find((c) => c.id === id)?.label || id)
+                            .join(", ")}
+                        </span>
+                      </div>
+                    )}
+                    <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+                      From no responses to getting your{" "}
+                      <span className="font-black text-black">dream job</span>
+                    </h1>
+                    <p className="text-sm text-slate-600 max-w-2xl mx-auto">
+                      Unlock every blurred company name, direct ATS hiring link, and instant job alerts for today&apos;s newest roles.
+                    </p>
+                  </div>
 
                   {/* 50% Off Fall Banner */}
                   <div className="w-full bg-[#991B1B] text-white rounded-2xl p-4 sm:p-5 text-left shadow-xs">
@@ -1130,21 +1325,25 @@ export function CareerHoundOnboardingFlow() {
                     </button>
 
                     <div className="flex items-center justify-center gap-2 text-xs font-semibold text-slate-600">
-                      <Check className="w-4 h-4 text-emerald-500 stroke-[3]" />
-                      <span>✓ No commitment • Cancel anytime</span>
+                      <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                      <span>✓ No commitment • Cancel anytime • 7-day money-back guarantee</span>
                     </div>
 
-                    <div className="pt-2">
+                    <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                       <button
                         type="button"
-                        onClick={async () => {
-                          await persistProfileDraft(undefined, true);
-                          await markOnboardingCompleted();
-                          router.push("/");
-                        }}
-                        className="text-xs text-slate-400 hover:text-slate-700 hover:underline cursor-pointer"
+                        onClick={() => handleCompleteFreePreview("/")}
+                        className="text-xs text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
                       >
                         Skip for now and browse free preview jobs &rarr;
+                      </button>
+                      <span className="hidden sm:inline text-slate-300">•</span>
+                      <button
+                        type="button"
+                        onClick={() => handleCompleteFreePreview("/dashboard")}
+                        className="text-xs font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                      >
+                        Continue to Account Dashboard &rarr;
                       </button>
                     </div>
                   </div>

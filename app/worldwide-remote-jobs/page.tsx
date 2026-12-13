@@ -14,6 +14,7 @@ import {
   Plane,
 } from "lucide-react";
 import { getAllJobs, filterJobs } from "@/lib/jobs-repository";
+import { sanitizeJobForPublic } from "@/lib/job-sanitizer";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
 
@@ -56,6 +57,7 @@ export const revalidate = 86400;
 export default function WorldwideRemoteJobsPage() {
   const allJobs = getAllJobs();
   const worldwideJobs = filterJobs(allJobs, { worldwideOnly: true });
+  const publicWorldwideJobs = worldwideJobs.slice(0, 100).map((job) => sanitizeJobForPublic(job));
 
   const jobSchemas = worldwideJobs.slice(0, 10).map((job) => generateJobPostingSchema(job));
 
@@ -252,7 +254,7 @@ export default function WorldwideRemoteJobsPage() {
             }
           >
             <JobBoardClient
-              initialJobs={worldwideJobs.slice(0, 100)}
+              initialJobs={publicWorldwideJobs}
               initialTotalCount={worldwideJobs.length}
               initialWorldwideOnly={true}
             />

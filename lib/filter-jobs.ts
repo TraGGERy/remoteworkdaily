@@ -1,5 +1,103 @@
 import { Job, FilterState } from "./types";
 import { isTrueWorldwideJob } from "./utils";
+import { normalizeCategoryIds } from "./constants";
+
+const ONE_DAY_MS = 24 * 3600 * 1000;
+
+export function getSortablePostedTimestamp(
+  postedAt: string | undefined,
+  nowMs: number = Date.now()
+): number {
+  if (!postedAt) return -Infinity;
+  const parsed = new Date(postedAt).getTime();
+  if (isNaN(parsed) || parsed > nowMs + ONE_DAY_MS) {
+    return -Infinity;
+  }
+  return parsed;
+}
+
+export function isPostedTodayUtcOrRecent(
+  postedAt: string | undefined,
+  nowMs: number = Date.now()
+): boolean {
+  const time = getSortablePostedTimestamp(postedAt, nowMs);
+  if (time === -Infinity) return false;
+  if (nowMs - time <= ONE_DAY_MS) return true;
+  const nowDate = new Date(nowMs);
+  const jobDate = new Date(time);
+  return (
+    nowDate.getUTCFullYear() === jobDate.getUTCFullYear() &&
+    nowDate.getUTCMonth() === jobDate.getUTCMonth() &&
+    nowDate.getUTCDate() === jobDate.getUTCDate()
+  );
+}
+
+export function compareJobsByLatestDate(
+  a: Job,
+  b: Job,
+  nowMs: number = Date.now(),
+  options: { respectSticky?: boolean } = {}
+): number {
+  const timeA = getSortablePostedTimestamp(a.postedAt, nowMs);
+  const timeB = getSortablePostedTimestamp(b.postedAt, nowMs);
+
+  const validA = timeA !== -Infinity;
+  const validB = timeB !== -Infinity;
+  if (validA && !validB) return -1;
+  if (!validA && validB) return 1;
+
+  const todayA = isPostedTodayUtcOrRecent(a.postedAt, nowMs);
+  const todayB = isPostedTodayUtcOrRecent(b.postedAt, nowMs);
+  if (todayA && !todayB) return -1;
+  if (!todayA && todayB) return 1;
+
+  // Within older (non-today) postings, preserve sticky priority when requested
+  if (options.respectSticky && !todayA && !todayB) {
+    if (a.sticky && !b.sticky) return -1;
+    if (!a.sticky && b.sticky) return 1;
+  }
+
+  if (timeA !== timeB) {
+    return timeB - timeA;
+  }
+
+  if (options.respectSticky) {
+    if (a.sticky && !b.sticky) return -1;
+    if (!a.sticky && b.sticky) return 1;
+  }
+
+  return 0;
+}
+
+function matchesSingleCategory(job: Job, targetCat: string): boolean {
+  const jobTags = Array.isArray(job.tags) ? job.tags : [];
+  if (targetCat === "tasks" || targetCat === "task") {
+    if (job.category === "tasks" || (job as unknown as { category?: string }).category === "task" || Boolean(job.isTask)) return true;
+    if (jobTags.some((t) => /\b(task|tasks|gig|bounty|microtask|micro-task|annotation|rlhf|playtest|usability|transcription|tutoring|screener|ugc)\b/i.test(t))) return true;
+    if (/\b(task|tasks|gig|bounty|microtask|micro-task|annotation|rlhf|playtest|usability|transcription|tutoring|screener|ugc)\b/i.test(job.title || "")) return true;
+    return false;
+  }
+  if (Boolean(job.isTask) || job.category === "tasks") {
+    return false;
+  }
+  if (job.category && job.category.toLowerCase() === targetCat) return true;
+  if (jobTags.some((t) => t.toLowerCase() === targetCat || t.toLowerCase().includes(targetCat))) return true;
+  if (targetCat === "dev" && /developer|engineer|software|fullstack|full-stack|frontend|front-end|backend|back-end|devops|architect|programmer|coding|web dev/i.test(job.title || "")) return true;
+  if (targetCat === "design" && /designer|design|ui|ux|graphic|creative director|art director|product design/i.test(job.title || "")) return true;
+  if (targetCat === "exec" && jobTags.some((t) => /executive|director|vp|c-level|lead/i.test(t))) return true;
+  if (targetCat === "exec" && /executive|director|chief|vp|vice president|head of/i.test(job.title || "")) return true;
+  if (targetCat === "marketing" && /marketing|seo|growth|copywriter|acquisition|content/i.test(job.title || "")) return true;
+  if (targetCat === "sales" && /sales|account exec|sdr|bdr|business dev|account manager/i.test(job.title || "")) return true;
+  if (targetCat === "support" && /support|customer service|customer success|client success/i.test(job.title || "")) return true;
+  if (targetCat === "ops" && /ops|devops|operations|sre|sysadmin|cloud|infrastructure|product manager|project manager/i.test(job.title || "")) return true;
+  if (targetCat === "finance" && /finance|accounting|accountant|payroll|tax|auditor/i.test(job.title || "")) return true;
+  if (targetCat === "farming" && /farm|agricult|agronom/i.test(job.title || "")) return true;
+  if (targetCat === "trades" && /trade|mechanic|electrician|technician|logistics|supply chain/i.test(job.title || "")) return true;
+  if (targetCat === "medical" && /medical|healthcare|nurse|doctor|clinical|therapist|pharmacy/i.test(job.title || "")) return true;
+  if (targetCat === "education" && /education|teacher|instructor|coach|professor|curriculum/i.test(job.title || "")) return true;
+  if (targetCat === "hospitality" && /hospitality|chef|hotel|restaurant|catering|travel/i.test(job.title || "")) return true;
+  return false;
+}
 
 const REGION_KEYWORD_MAP: Record<string, string[]> = {
   region_af: [
@@ -87,33 +185,31 @@ export function filterJobs(jobs: Job[], filters: Partial<FilterState>): Job[] {
     );
   }
 
-  // 2. Category (supports category slug, tags, and role keywords)
-  if (filters.category && filters.category !== "all" && filters.category !== "") {
-    const targetCat = filters.category.toLowerCase().trim();
-    result = result.filter((job) => {
-      if (targetCat === "tasks" || targetCat === "task") {
-        if (job.category === "tasks" || (job as any).category === "task" || Boolean(job.isTask)) return true;
-        if (job.tags && job.tags.some((t) => /\b(task|tasks|gig|bounty|microtask|micro-task|annotation|rlhf|playtest|usability|transcription|tutoring|screener|ugc)\b/i.test(t))) return true;
-        if (/\b(task|tasks|gig|bounty|microtask|micro-task|annotation|rlhf|playtest|usability|transcription|tutoring|screener|ugc)\b/i.test(job.title || "")) return true;
-        return false;
+  // 2. Category & Multi-Category (supports category slug, categories[], tags, and role keywords)
+  const targetCategories: string[] = [];
+  if (Array.isArray(filters.categories) && filters.categories.length > 0) {
+    for (const raw of filters.categories) {
+      if (typeof raw !== "string") continue;
+      const trimmed = raw.toLowerCase().trim();
+      if (!trimmed || trimmed === "all") continue;
+      const norm = normalizeCategoryIds([trimmed])[0] || trimmed;
+      if (!targetCategories.includes(norm)) {
+        targetCategories.push(norm);
       }
-      if (Boolean(job.isTask) || job.category === "tasks") {
-        return false;
-      }
-      if (job.category && job.category.toLowerCase() === targetCat) return true;
-      if (job.tags && job.tags.some((t) => t.toLowerCase() === targetCat || t.toLowerCase().includes(targetCat))) return true;
-      if (targetCat === "dev" && /developer|engineer|software|fullstack|full-stack|frontend|front-end|backend|back-end|devops|architect|programmer|coding|web dev/i.test(job.title || "")) return true;
-      if (targetCat === "design" && /designer|design|ui|ux|graphic|creative director|art director|product design/i.test(job.title || "")) return true;
-      if (targetCat === "exec" && job.tags && job.tags.some((t) => /executive|director|vp|c-level|lead/i.test(t))) return true;
-      if (targetCat === "exec" && /executive|director|chief|vp|vice president|head of/i.test(job.title || "")) return true;
-      if (targetCat === "marketing" && /marketing|seo|growth|copywriter|acquisition|content/i.test(job.title || "")) return true;
-      if (targetCat === "sales" && /sales|account exec|sdr|bdr|business dev|account manager/i.test(job.title || "")) return true;
-      if (targetCat === "support" && /support|customer service|customer success|client success/i.test(job.title || "")) return true;
-      if (targetCat === "finance" && /finance|accounting|accountant|payroll|tax|auditor/i.test(job.title || "")) return true;
-      if (targetCat === "medical" && /medical|healthcare|nurse|doctor|clinical|therapist|pharmacy/i.test(job.title || "")) return true;
-      if (targetCat === "education" && /education|teacher|instructor|coach|professor|curriculum/i.test(job.title || "")) return true;
-      return false;
-    });
+    }
+  }
+  if (filters.category && filters.category !== "all" && filters.category.trim() !== "") {
+    const trimmed = filters.category.toLowerCase().trim();
+    const norm = normalizeCategoryIds([trimmed])[0] || trimmed;
+    if (!targetCategories.includes(norm)) {
+      targetCategories.push(norm);
+    }
+  }
+
+  if (targetCategories.length > 0) {
+    result = result.filter((job) =>
+      targetCategories.some((targetCat) => matchesSingleCategory(job, targetCat))
+    );
   }
 
   // 2.5 Workplace Type (remote, on-site, hybrid)
@@ -172,18 +268,20 @@ export function filterJobs(jobs: Job[], filters: Partial<FilterState>): Job[] {
 
   // 5. Benefits
   if (filters.benefits && filters.benefits.length > 0) {
-    result = result.filter((job) =>
-      filters.benefits!.every((b) => job.benefits.includes(b))
-    );
+    result = result.filter((job) => {
+      const jobBenefits = job.benefits || [];
+      return filters.benefits!.every((b) => jobBenefits.includes(b));
+    });
   }
 
   // 6. Tags
   if (filters.tags && filters.tags.length > 0) {
-    result = result.filter((job) =>
-      filters.tags!.every((t) =>
-        job.tags.some((jt) => jt.toLowerCase() === t.toLowerCase())
-      )
-    );
+    result = result.filter((job) => {
+      const jobTags = job.tags || [];
+      return filters.tags!.every((t) =>
+        jobTags.some((jt) => jt.toLowerCase() === t.toLowerCase())
+      );
+    });
   }
 
   // 6.5 Direct Company Careers / ATS Filter (CareerHound model)
@@ -325,33 +423,38 @@ export function filterJobs(jobs: Job[], filters: Partial<FilterState>): Job[] {
   }
 
   // 7. Sorting
+  const sortNowMs = Date.now();
   result.sort((a, b) => {
-    // Pinned/Sticky jobs always stay at top unless sorting by specific criteria
-    if (filters.sortBy !== "salary" && filters.sortBy !== "views") {
+    const sortBy = filters.sortBy || "default";
+
+    if (sortBy === "default" || sortBy === "date") {
+      return compareJobsByLatestDate(a, b, sortNowMs, {
+        respectSticky: sortBy !== "date",
+      });
+    }
+
+    // Pinned/Sticky jobs stay at top unless sorting by salary or views
+    if (sortBy !== "salary" && sortBy !== "views") {
       if (a.sticky && !b.sticky) return -1;
       if (!a.sticky && b.sticky) return 1;
     }
 
-    switch (filters.sortBy) {
+    switch (sortBy) {
       case "salary": {
         const salA = a.salaryMax || a.salaryMin || 0;
         const salB = b.salaryMax || b.salaryMin || 0;
         return salB - salA;
       }
       case "views":
-        return b.viewsCount - a.viewsCount;
+        return (b.viewsCount || 0) - (a.viewsCount || 0);
       case "applied":
-        return b.appliesCount - a.appliesCount;
+        return (b.appliesCount || 0) - (a.appliesCount || 0);
       case "hot":
-        return (b.viewsCount + b.appliesCount * 3) - (a.viewsCount + a.appliesCount * 3);
+        return ((b.viewsCount || 0) + (b.appliesCount || 0) * 3) - ((a.viewsCount || 0) + (a.appliesCount || 0) * 3);
       case "benefits":
-        return b.benefits.length - a.benefits.length;
-      case "date":
-      default: {
-        const timeA = new Date(a.postedAt).getTime() || 0;
-        const timeB = new Date(b.postedAt).getTime() || 0;
-        return timeB - timeA;
-      }
+        return (b.benefits || []).length - (a.benefits || []).length;
+      default:
+        return compareJobsByLatestDate(a, b, sortNowMs, { respectSticky: true });
     }
   });
 

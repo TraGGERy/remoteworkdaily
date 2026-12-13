@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { getAllJobs, filterJobs } from "@/lib/jobs-repository";
+import { sanitizeJobForPublic } from "@/lib/job-sanitizer";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
 import { formatSalary } from "@/lib/utils";
@@ -57,6 +58,7 @@ export default async function LocationPage({ params }: PageProps) {
   const matchingJobs = filterJobs(allJobs, {
     location: decodedLoc,
   });
+  const publicMatchingJobs = matchingJobs.slice(0, 100).map((job) => sanitizeJobForPublic(job));
 
   // Calculate live salary range for this location
   const salaries = matchingJobs.map((j) => j.salaryMax || j.salaryMin || 0).filter((s) => s > 0);
@@ -187,7 +189,7 @@ export default async function LocationPage({ params }: PageProps) {
             }
           >
             <JobBoardClient
-              initialJobs={matchingJobs.slice(0, 100)}
+              initialJobs={publicMatchingJobs}
               initialTotalCount={matchingJobs.length}
               initialLocation={decodedLoc}
             />
