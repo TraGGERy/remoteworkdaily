@@ -124,7 +124,7 @@ export async function GET(request?: Request) {
       ? "private, no-store"
       : shouldSync || shouldRefresh
       ? "no-cache, no-store, must-revalidate"
-      : "public, s-maxage=21600, stale-while-revalidate=86400";
+      : "public, s-maxage=1800, stale-while-revalidate=3600";
 
   const allJobs = getAllJobs(shouldRefresh || isAuthorizedSync);
 

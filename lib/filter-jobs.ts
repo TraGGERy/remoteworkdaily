@@ -92,7 +92,16 @@ function matchesSingleCategory(job: Job, targetCat: string): boolean {
   if (targetCat === "ops" && /ops|devops|operations|sre|sysadmin|cloud|infrastructure|product manager|project manager/i.test(job.title || "")) return true;
   if (targetCat === "finance" && /finance|accounting|accountant|payroll|tax|auditor/i.test(job.title || "")) return true;
   if (targetCat === "farming" && /farm|agricult|agronom/i.test(job.title || "")) return true;
-  if (targetCat === "trades" && /trade|mechanic|electrician|technician|logistics|supply chain/i.test(job.title || "")) return true;
+  if (targetCat === "trades" && /trade|mechanic|electrician|technician|welder|machinist|manufacturing|maintenance/i.test(job.title || "")) return true;
+  if (targetCat === "logistics" && /logistic|supply chain|driver|courier|freight|warehouse|dispatch|shipping|customs|fleet/i.test(job.title || "")) return true;
+  if (targetCat === "construction" && /construct|real estate|property manager|civil|carpenter|plumber|site manager|superintendent/i.test(job.title || "")) return true;
+  if (targetCat === "legal" && /legal|lawyer|attorney|paralegal|counsel|compliance|contract|regulatory/i.test(job.title || "")) return true;
+  if (targetCat === "hr" && /\bhr\b|human resources|recruiter|recruiting|talent acquisition|people partner|people ops/i.test(job.title || "")) return true;
+  if (targetCat === "retail" && /retail|store manager|store associate|cashier|merchandis|e-commerce|ecommerce|inventory/i.test(job.title || "")) return true;
+  if (targetCat === "science" && /scientist|biotech|biologist|chemist|laboratory|lab tech|researcher|environmental|energy/i.test(job.title || "")) return true;
+  if (targetCat === "media" && /media|journalist|editor|editorial|video|producer|photographer|communications|public relations/i.test(job.title || "")) return true;
+  if (targetCat === "admin" && /admin|administrative|executive assistant|office manager|receptionist|coordinator|clerk|data entry/i.test(job.title || "")) return true;
+  if (targetCat === "security" && /security|safety|cybersecurity|infosec|guard|loss prevention|compliance officer/i.test(job.title || "")) return true;
   if (targetCat === "medical" && /medical|healthcare|nurse|doctor|clinical|therapist|pharmacy/i.test(job.title || "")) return true;
   if (targetCat === "education" && /education|teacher|instructor|coach|professor|curriculum/i.test(job.title || "")) return true;
   if (targetCat === "hospitality" && /hospitality|chef|hotel|restaurant|catering|travel/i.test(job.title || "")) return true;

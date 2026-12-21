@@ -158,10 +158,6 @@ export async function runDailyJobIngestionPipeline(
 
     const normalized = normalizeScrapedJob(job);
     if (!normalized) continue;
-    // Skip low-skill local on-site jobs that did not pass the Remote / High-Paying Hybrid filter (preserve public sector & civil service posts)
-    if (!normalized.isPublicSector && !normalized.isTask && normalized.workArrangement === "on_site" && normalized.workplaceType === "on-site") {
-      continue;
-    }
     if (normalized.canonicalHash && seenHashes.has(normalized.canonicalHash)) {
       continue; // Duplicate within the incoming batch
     }

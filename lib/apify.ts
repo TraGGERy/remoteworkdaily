@@ -143,31 +143,58 @@ export function normalizeScrapedJob(raw: RawScrapedJob): Job {
   let category: Job["category"] = isTask ? "tasks" : "other";
 
   const farmingRegex = /\b(farm|farmer|farmers|farming|agri|agriculture|agricultural|agronomist|agronomy|crops?|livestock|horticulture|ranch|rancher|ranchers|ranching|grower|growers|harvest|harvester|harvesting|soil|forestry|agroforestry|agtech)\b/i;
-  const tradesRegex = /\b(driver|technician|electrician|mechanic|plumber|warehouse|operator|welder|carpenter|assembly|maintenance|logistics|installer|forklift)\b/i;
-  const hospitalityRegex = /\b(cook|chef|barista|restaurant|kitchen|server|food|dining|baker|bakery|hospitality|catering|culinary|bartender)\b/i;
-  const medicalRegex = /\b(nurse|doctor|physician|medical|clinical|pharmacy|pharmacist|therapist|dental|dentist|healthcare|caregiver)\b/i;
-  const educationRegex = /\b(teacher|tutor|instructor|professor|education|curriculum|academic|faculty|school)\b/i;
+  const logisticsRegex = /\b(logistics|supply chain|driver|truck driver|courier|freight|warehouse|forklift|dispatch|dispatcher|shipping|customs|fleet|delivery)\b/i;
+  const constructionRegex = /\b(construction|real estate|property manager|leasing|carpenter|plumber|electrician|civil engineer|superintendent|site manager|hvac|roofer|masonry)\b/i;
+  const tradesRegex = /\b(technician|mechanic|operator|welder|machinist|assembly|maintenance|installer|manufacturing|fabricator|millwright)\b/i;
+  const hospitalityRegex = /\b(cook|chef|barista|restaurant|kitchen|server|food|dining|baker|bakery|hospitality|catering|culinary|bartender|hotel|housekeeping|concierge|travel)\b/i;
+  const medicalRegex = /\b(nurse|doctor|physician|medical|clinical|pharmacy|pharmacist|therapist|dental|dentist|healthcare|caregiver|radiolog|paramedic|veterinar)\b/i;
+  const educationRegex = /\b(teacher|tutor|instructor|professor|education|curriculum|academic|faculty|school|principal|librarian)\b/i;
+  const legalRegex = /\b(legal|lawyer|attorney|paralegal|counsel|compliance|litigation|regulatory|contract manager|notary)\b/i;
+  const hrRegex = /\b(hr|human resources|recruiter|recruiting|talent acquisition|people partner|people ops|compensation|benefits specialist|onboarding specialist)\b/i;
+  const retailRegex = /\b(retail|store manager|store associate|cashier|merchandiser|merchandising|e-commerce|ecommerce|buyer|inventory specialist)\b/i;
+  const scienceRegex = /\b(scientist|biotech|biologist|chemist|laboratory|lab technician|researcher|environmental|geologist|physicist|clinical research)\b/i;
+  const mediaRegex = /\b(journalist|reporter|editor|editorial|video producer|videographer|photographer|broadcast|public relations|communications|podcast|film)\b/i;
+  const adminRegex = /\b(administrative|executive assistant|office manager|receptionist|clerk|data entry|secretary|front desk|scheduler)\b/i;
+  const securityRegex = /\b(security|cybersecurity|infosec|safety officer|ehs|loss prevention|guard|investigator|fraud analyst)\b/i;
   const execRegex = /\b(cto|ceo|cfo|coo|vp|vice president|head of|director|executive|leiter|bereichsleitung)\b/i;
-  const opsRegex = /\b(devops|sre|sysadmin|systemadministrator|cloud engineer|infrastructure)\b/i;
-  const financeRegex = /\b(finance|financial|accounting|accountant|tax|steuer|payroll|auditor|bookkeeper|bank|banking|finanzberater)\b/i;
+  const opsRegex = /\b(devops|sre|sysadmin|systemadministrator|cloud engineer|infrastructure|operations|product manager|project manager)\b/i;
+  const financeRegex = /\b(finance|financial|accounting|accountant|tax|steuer|payroll|auditor|bookkeeper|bank|banking|finanzberater|underwriter|actuary)\b/i;
   const designRegex = /\b(design|designer|ux|ui|graphic|illustrator|animator)\b/i;
   const marketingRegex = /\b(marketing|seo|growth|social media|content creator|copywriter|copywriting|brand)\b/i;
   const supportRegex = /\b(support|customer success|customer service|kundendienst|call center|client care)\b/i;
-  const salesRegex = /\b(sales|account executive|business development|buyer|seller|sdr|bdr)\b/i;
+  const salesRegex = /\b(sales|account executive|business development|seller|sdr|bdr|account manager)\b/i;
   const devRegex = /\b(developer|software|programmer|full stack|fullstack|backend|frontend|golang|python|react|typescript|rust|engineer)\b/i;
 
   const combinedSearch = `${title} ${tags.join(" ")}`;
 
   if (!isTask && farmingRegex.test(combinedSearch)) {
     category = "farming";
+  } else if (medicalRegex.test(combinedSearch)) {
+    category = "medical";
+  } else if (legalRegex.test(combinedSearch)) {
+    category = "legal";
+  } else if (hrRegex.test(combinedSearch)) {
+    category = "hr";
+  } else if (logisticsRegex.test(combinedSearch)) {
+    category = "logistics";
+  } else if (constructionRegex.test(combinedSearch)) {
+    category = "construction";
   } else if (tradesRegex.test(combinedSearch)) {
     category = "trades";
   } else if (hospitalityRegex.test(combinedSearch)) {
     category = "hospitality";
-  } else if (medicalRegex.test(combinedSearch)) {
-    category = "medical";
+  } else if (retailRegex.test(combinedSearch)) {
+    category = "retail";
   } else if (educationRegex.test(combinedSearch)) {
     category = "education";
+  } else if (scienceRegex.test(combinedSearch)) {
+    category = "science";
+  } else if (mediaRegex.test(combinedSearch)) {
+    category = "media";
+  } else if (securityRegex.test(combinedSearch)) {
+    category = "security";
+  } else if (adminRegex.test(combinedSearch)) {
+    category = "admin";
   } else if (financeRegex.test(combinedSearch)) {
     category = "finance";
   } else if (execRegex.test(combinedSearch)) {

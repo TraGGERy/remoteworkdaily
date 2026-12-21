@@ -15,7 +15,17 @@ export const ROLE_CATEGORIES: TagCategory[] = [
   { id: "education", label: "Education", icon: "👨‍🏫", tag: "education" },
   { id: "medical", label: "Medical & Health", icon: "🚑", tag: "medical" },
   { id: "hospitality", label: "Hospitality & Food", icon: "🍽️", tag: "hospitality" },
+  { id: "legal", label: "Legal & Compliance", icon: "⚖️", tag: "legal" },
+  { id: "hr", label: "HR & Recruiting", icon: "👥", tag: "hr" },
+  { id: "retail", label: "Retail & E-Commerce", icon: "🛍️", tag: "retail" },
+  { id: "logistics", label: "Logistics & Driving", icon: "🚚", tag: "logistics" },
+  { id: "construction", label: "Construction & Real Estate", icon: "🏗️", tag: "construction" },
+  { id: "science", label: "Science & Biotech", icon: "🔬", tag: "science" },
+  { id: "media", label: "Media & Creative", icon: "🎬", tag: "media" },
+  { id: "admin", label: "Admin & Office", icon: "📋", tag: "admin" },
+  { id: "security", label: "Security & Safety", icon: "🛡️", tag: "security" },
   { id: "tasks", label: "Tasks & Gigs", icon: "⚡", tag: "tasks" },
+  { id: "other", label: "Other Professions", icon: "✨", tag: "other" },
 ];
 
 const CANONICAL_CATEGORY_IDS = new Set(
@@ -104,10 +114,56 @@ const CATEGORY_ALIAS_MAP: Record<string, string> = {
   agronomy: "farming",
   trades: "trades",
   "trades & operations": "trades",
-  logistics: "trades",
-  "supply chain": "trades",
   manufacturing: "trades",
-  construction: "trades",
+  logistics: "logistics",
+  "logistics & driving": "logistics",
+  "supply chain": "logistics",
+  driving: "logistics",
+  driver: "logistics",
+  warehouse: "logistics",
+  freight: "logistics",
+  construction: "construction",
+  "construction & real estate": "construction",
+  "real estate": "construction",
+  property: "construction",
+  legal: "legal",
+  "legal & compliance": "legal",
+  lawyer: "legal",
+  attorney: "legal",
+  paralegal: "legal",
+  compliance: "legal",
+  hr: "hr",
+  "hr & recruiting": "hr",
+  "human resources": "hr",
+  recruiting: "hr",
+  recruiter: "hr",
+  "people ops": "hr",
+  retail: "retail",
+  "retail & e-commerce": "retail",
+  ecommerce: "retail",
+  "e-commerce": "retail",
+  store: "retail",
+  science: "science",
+  "science & biotech": "science",
+  biotech: "science",
+  research: "science",
+  laboratory: "science",
+  media: "media",
+  "media & creative": "media",
+  journalism: "media",
+  editorial: "media",
+  video: "media",
+  admin: "admin",
+  "admin & office": "admin",
+  administrative: "admin",
+  "executive assistant": "admin",
+  clerical: "admin",
+  security: "security",
+  "security & safety": "security",
+  cybersecurity: "security",
+  safety: "security",
+  other: "other",
+  "other professions": "other",
   education: "education",
   teaching: "education",
   teacher: "education",
@@ -185,7 +241,25 @@ export function normalizeCategoryIds(inputs: readonly string[] | string | null |
         resolved = "finance";
       } else if (/(farm|agricult|agronom)/i.test(cleaned)) {
         resolved = "farming";
-      } else if (/(trade|logistic|supply chain|manufactur)/i.test(cleaned)) {
+      } else if (/(legal|lawyer|attorney|paralegal|compliance|counsel)/i.test(cleaned)) {
+        resolved = "legal";
+      } else if (/(human resources|\bhr\b|recruit|talent acquisition|people ops)/i.test(cleaned)) {
+        resolved = "hr";
+      } else if (/(retail|store manager|cashier|merchandis|e-commerce|ecommerce)/i.test(cleaned)) {
+        resolved = "retail";
+      } else if (/(logistic|supply chain|driver|courier|freight|warehouse|dispatch|aviation|shipping)/i.test(cleaned)) {
+        resolved = "logistics";
+      } else if (/(construct|real estate|property manager|civil engineer|architect|carpenter|plumber|electrician)/i.test(cleaned)) {
+        resolved = "construction";
+      } else if (/(scien|biotech|biologist|chemist|laboratory|lab tech|researcher|environmental)/i.test(cleaned)) {
+        resolved = "science";
+      } else if (/(media|journalis|editor|video|photograph|public relations|broadcast)/i.test(cleaned)) {
+        resolved = "media";
+      } else if (/(admin|clerical|receptionist|office manager|executive assistant|data entry)/i.test(cleaned)) {
+        resolved = "admin";
+      } else if (/(security|safety|cybersecurity|guard|law enforcement)/i.test(cleaned)) {
+        resolved = "security";
+      } else if (/(trade|manufactur|mechanic|welder|machinist|technician)/i.test(cleaned)) {
         resolved = "trades";
       } else if (/(educat|teacher|tutor|instructor)/i.test(cleaned)) {
         resolved = "education";
@@ -195,6 +269,8 @@ export function normalizeCategoryIds(inputs: readonly string[] | string | null |
         resolved = "hospitality";
       } else if (/(task|gig|bounty|rlhf|ugc)/i.test(cleaned)) {
         resolved = "tasks";
+      } else if (/(other)/i.test(cleaned)) {
+        resolved = "other";
       }
     }
 

@@ -91,6 +91,23 @@ const GREENHOUSE_COMPANIES: Array<{ token: string; name: string; logo?: string }
   { token: "duolingo", name: "Duolingo" },
   { token: "monzo", name: "Monzo" },
   { token: "checkr", name: "Checkr" },
+  // Global Multi-Profession Employers (Healthcare, Logistics, Trades, Retail, Hospitality, Media, Finance, Security, Education)
+  { token: "spacex", name: "SpaceX" },
+  { token: "oscar", name: "Oscar Health" },
+  { token: "zocdoc", name: "Zocdoc" },
+  { token: "mavenclinic", name: "Maven Clinic" },
+  { token: "flexport", name: "Flexport" },
+  { token: "verkada", name: "Verkada" },
+  { token: "peloton", name: "Peloton" },
+  { token: "voxmedia", name: "Vox Media" },
+  { token: "khanacademy", name: "Khan Academy" },
+  { token: "glossier", name: "Glossier" },
+  { token: "faire", name: "Faire" },
+  { token: "trivago", name: "trivago" },
+  { token: "wise", name: "Wise" },
+  { token: "adyen", name: "Adyen" },
+  { token: "n26", name: "N26" },
+  { token: "mercury", name: "Mercury" },
 ];
 
 /**
@@ -157,7 +174,16 @@ export async function fetchGreenhouseAtsJobs(): Promise<RawScrapedJob[]> {
       const data = await res.json();
       if (!Array.isArray(data.jobs)) return [];
 
-      return data.jobs.map((item: GreenhouseJobItem): RawScrapedJob => {
+      // Sort newest first and cap per company so high-volume boards (e.g. SpaceX) don't crowd out other employers
+      const sortedJobs = [...data.jobs]
+        .sort((a: GreenhouseJobItem, b: GreenhouseJobItem) => {
+          const ta = a.updated_at ? new Date(a.updated_at).getTime() : 0;
+          const tb = b.updated_at ? new Date(b.updated_at).getTime() : 0;
+          return tb - ta;
+        })
+        .slice(0, 150);
+
+      return sortedJobs.map((item: GreenhouseJobItem): RawScrapedJob => {
         const locationName = item.location?.name || "Worldwide";
         const locationLower = locationName.toLowerCase();
         const titleLower = (item.title || "").toLowerCase();

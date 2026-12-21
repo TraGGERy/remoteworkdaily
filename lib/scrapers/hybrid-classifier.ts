@@ -145,6 +145,13 @@ export function classifyJobArrangement(params: {
       description
     );
 
+  const isOnSiteMentioned =
+    params.workplaceType === "on-site" ||
+    locLower.includes("on-site") ||
+    locLower.includes("onsite") ||
+    locLower.includes("in-person") ||
+    locLower.includes("in office");
+
   const isHybridMentioned =
     params.workplaceType === "hybrid" ||
     titleLower.includes("hybrid") ||
@@ -153,30 +160,26 @@ export function classifyJobArrangement(params: {
     isSneakyHybridClause;
 
   if (isHybridMentioned) {
-    // Hybrid Filter Rule:
-    // Only ingest if salary >= $90,000 OR is mid-to-senior tech, product, finance, exec role
-    const effectiveSalary = Math.max(salaryMin, salaryMax);
-    const hasHighSalary = effectiveSalary >= 90000;
-    const isSeniorSpecialized = SENIOR_SPECIALIZED_ROLES.test(title);
+    return {
+      workArrangement: "hybrid_high_pay",
+      shouldIngest: true,
+      hybridCity: hybridMeta.hybridCity,
+      hybridCountry: hybridMeta.hybridCountry,
+      daysInOffice: hybridMeta.daysInOffice || "2-3 days in office",
+      employerEmail: email,
+      externalId,
+    };
+  }
 
-    if (hasHighSalary || isSeniorSpecialized) {
-      return {
-        workArrangement: "hybrid_high_pay",
-        shouldIngest: true,
-        hybridCity: hybridMeta.hybridCity,
-        hybridCountry: hybridMeta.hybridCountry,
-        daysInOffice: hybridMeta.daysInOffice || "2-3 days in office",
-        employerEmail: email,
-        externalId,
-      };
-    } else {
-      // Discard low-skill local on-site / non-qualifying hybrid job
-      return {
-        workArrangement: "on_site",
-        shouldIngest: false,
-        externalId,
-      };
-    }
+  if (isOnSiteMentioned) {
+    return {
+      workArrangement: "on_site",
+      shouldIngest: true,
+      hybridCity: hybridMeta.hybridCity,
+      hybridCountry: hybridMeta.hybridCountry,
+      employerEmail: email,
+      externalId,
+    };
   }
 
   // Check if regional remote (including "must live in California" state-level traps)

@@ -149,6 +149,13 @@ function classifyJobArrangement(params) {
   const descLower = description.toLowerCase();
   const locLower = location.toLowerCase();
 
+  const isOnSiteMentioned =
+    params.workplaceType === "on-site" ||
+    locLower.includes("on-site") ||
+    locLower.includes("onsite") ||
+    locLower.includes("in-person") ||
+    locLower.includes("in office");
+
   const isHybridMentioned =
     params.workplaceType === "hybrid" ||
     titleLower.includes("hybrid") ||
@@ -156,27 +163,26 @@ function classifyJobArrangement(params) {
     locLower.includes("hybrid");
 
   if (isHybridMentioned) {
-    const effectiveSalary = Math.max(salaryMin, salaryMax);
-    const hasHighSalary = effectiveSalary >= 90000;
-    const isSeniorSpecialized = SENIOR_SPECIALIZED_ROLES.test(title);
+    return {
+      workArrangement: "hybrid_high_pay",
+      shouldIngest: true,
+      hybridCity: hybridMeta.hybridCity,
+      hybridCountry: hybridMeta.hybridCountry,
+      daysInOffice: hybridMeta.daysInOffice || "2-3 days in office",
+      employerEmail: email,
+      externalId,
+    };
+  }
 
-    if (hasHighSalary || isSeniorSpecialized) {
-      return {
-        workArrangement: "hybrid_high_pay",
-        shouldIngest: true,
-        hybridCity: hybridMeta.hybridCity,
-        hybridCountry: hybridMeta.hybridCountry,
-        daysInOffice: hybridMeta.daysInOffice || "2-3 days in office",
-        employerEmail: email,
-        externalId,
-      };
-    } else {
-      return {
-        workArrangement: "on_site",
-        shouldIngest: false,
-        externalId,
-      };
-    }
+  if (isOnSiteMentioned) {
+    return {
+      workArrangement: "on_site",
+      shouldIngest: true,
+      hybridCity: hybridMeta.hybridCity,
+      hybridCountry: hybridMeta.hybridCountry,
+      employerEmail: email,
+      externalId,
+    };
   }
 
   const isRegional =
@@ -250,31 +256,58 @@ function normalizeRawJob(raw) {
   let category = isTask ? "tasks" : (raw.category || "other");
 
   const farmingRegex = /\b(farm|farmer|farmers|farming|agri|agriculture|agricultural|agronomist|agronomy|crops?|livestock|horticulture|ranch|rancher|ranchers|ranching|grower|growers|harvest|harvester|harvesting|soil|forestry|agroforestry|agtech)\b/i;
-  const tradesRegex = /\b(driver|technician|electrician|mechanic|plumber|warehouse|operator|welder|carpenter|assembly|maintenance|logistics|installer|forklift)\b/i;
-  const hospitalityRegex = /\b(cook|chef|barista|restaurant|kitchen|server|food|dining|baker|bakery|hospitality|catering|culinary|bartender)\b/i;
-  const medicalRegex = /\b(nurse|nursing|doctor|physician|medical|clinical|pharmacy|pharmacist|therapist|therapy|dental|dentist|healthcare|caregiver|telehealth|telemedicine|epidemiologist|epidemiology|triage|paramedic|humanitarian\s*aid|medical\s*aid|health\s*aid|health\s*officer|disaster\s*relief|patient\s*care|pharma|biomedical|biotech|medical\s*billing|medical\s*coder|health\s*informatics)\b/i;
-  const educationRegex = /\b(teacher|tutor|instructor|professor|education|curriculum|academic|faculty|school)\b/i;
+  const logisticsRegex = /\b(logistics|supply chain|driver|truck driver|courier|freight|warehouse|forklift|dispatch|dispatcher|shipping|customs|fleet|delivery)\b/i;
+  const constructionRegex = /\b(construction|real estate|property manager|leasing|carpenter|plumber|electrician|civil engineer|superintendent|site manager|hvac|roofer|masonry)\b/i;
+  const tradesRegex = /\b(technician|mechanic|operator|welder|machinist|assembly|maintenance|installer|manufacturing|fabricator|millwright)\b/i;
+  const hospitalityRegex = /\b(cook|chef|barista|restaurant|kitchen|server|food|dining|baker|bakery|hospitality|catering|culinary|bartender|hotel|housekeeping|concierge|travel)\b/i;
+  const medicalRegex = /\b(nurse|nursing|doctor|physician|medical|clinical|pharmacy|pharmacist|therapist|therapy|dental|dentist|healthcare|caregiver|telehealth|telemedicine|epidemiologist|epidemiology|triage|paramedic|humanitarian\s*aid|medical\s*aid|health\s*aid|health\s*officer|disaster\s*relief|patient\s*care|pharma|biomedical|biotech|medical\s*billing|medical\s*coder|health\s*informatics|veterinar)\b/i;
+  const educationRegex = /\b(teacher|tutor|instructor|professor|education|curriculum|academic|faculty|school|principal|librarian)\b/i;
+  const legalRegex = /\b(legal|lawyer|attorney|paralegal|counsel|compliance|litigation|regulatory|contract manager|notary)\b/i;
+  const hrRegex = /\b(hr|human resources|recruiter|recruiting|talent acquisition|people partner|people ops|compensation|benefits specialist|onboarding specialist)\b/i;
+  const retailRegex = /\b(retail|store manager|store associate|cashier|merchandiser|merchandising|e-commerce|ecommerce|buyer|inventory specialist)\b/i;
+  const scienceRegex = /\b(scientist|biotech|biologist|chemist|laboratory|lab technician|researcher|environmental|geologist|physicist|clinical research)\b/i;
+  const mediaRegex = /\b(journalist|reporter|editor|editorial|video producer|videographer|photographer|broadcast|public relations|communications|podcast|film)\b/i;
+  const adminRegex = /\b(administrative|executive assistant|office manager|receptionist|clerk|data entry|secretary|front desk|scheduler)\b/i;
+  const securityRegex = /\b(security|cybersecurity|infosec|safety officer|ehs|loss prevention|guard|investigator|fraud analyst)\b/i;
   const execRegex = /\b(cto|ceo|cfo|coo|vp|vice president|head of|director|executive|leiter|bereichsleitung)\b/i;
-  const opsRegex = /\b(devops|sre|sysadmin|systemadministrator|cloud engineer|infrastructure)\b/i;
-  const financeRegex = /\b(finance|financial|accounting|accountant|tax|steuer|payroll|auditor|bookkeeper|bank|banking|finanzberater)\b/i;
+  const opsRegex = /\b(devops|sre|sysadmin|systemadministrator|cloud engineer|infrastructure|operations|product manager|project manager)\b/i;
+  const financeRegex = /\b(finance|financial|accounting|accountant|tax|steuer|payroll|auditor|bookkeeper|bank|banking|finanzberater|underwriter|actuary)\b/i;
   const designRegex = /\b(design|designer|ux|ui|graphic|illustrator|animator)\b/i;
   const marketingRegex = /\b(marketing|seo|growth|social media|content creator|copywriter|copywriting|brand)\b/i;
   const supportRegex = /\b(support|customer success|customer service|kundendienst|call center|client care)\b/i;
-  const salesRegex = /\b(sales|account executive|business development|buyer|seller|sdr|bdr)\b/i;
+  const salesRegex = /\b(sales|account executive|business development|seller|sdr|bdr|account manager)\b/i;
   const devRegex = /\b(developer|software|programmer|full stack|fullstack|backend|frontend|golang|python|react|typescript|rust|engineer)\b/i;
 
   const combinedSearch = `${title} ${tags.join(" ")}`;
 
   if (!isTask && farmingRegex.test(combinedSearch)) {
     category = "farming";
+  } else if (medicalRegex.test(combinedSearch)) {
+    category = "medical";
+  } else if (legalRegex.test(combinedSearch)) {
+    category = "legal";
+  } else if (hrRegex.test(combinedSearch)) {
+    category = "hr";
+  } else if (logisticsRegex.test(combinedSearch)) {
+    category = "logistics";
+  } else if (constructionRegex.test(combinedSearch)) {
+    category = "construction";
   } else if (tradesRegex.test(combinedSearch)) {
     category = "trades";
   } else if (hospitalityRegex.test(combinedSearch)) {
     category = "hospitality";
-  } else if (medicalRegex.test(combinedSearch)) {
-    category = "medical";
+  } else if (retailRegex.test(combinedSearch)) {
+    category = "retail";
   } else if (educationRegex.test(combinedSearch)) {
     category = "education";
+  } else if (scienceRegex.test(combinedSearch)) {
+    category = "science";
+  } else if (mediaRegex.test(combinedSearch)) {
+    category = "media";
+  } else if (securityRegex.test(combinedSearch)) {
+    category = "security";
+  } else if (adminRegex.test(combinedSearch)) {
+    category = "admin";
   } else if (financeRegex.test(combinedSearch)) {
     category = "finance";
   } else if (execRegex.test(combinedSearch)) {
@@ -700,22 +733,52 @@ async function runScrape() {
       { token: "duolingo", name: "Duolingo" },
       { token: "monzo", name: "Monzo" },
       { token: "checkr", name: "Checkr" },
+      // Global Multi-Profession Employers (Healthcare, Logistics, Trades, Retail, Hospitality, Media, Finance, Security, Education)
+      { token: "spacex", name: "SpaceX" },
+      { token: "oscar", name: "Oscar Health" },
+      { token: "zocdoc", name: "Zocdoc" },
+      { token: "mavenclinic", name: "Maven Clinic" },
+      { token: "flexport", name: "Flexport" },
+      { token: "verkada", name: "Verkada" },
+      { token: "peloton", name: "Peloton" },
+      { token: "voxmedia", name: "Vox Media" },
+      { token: "khanacademy", name: "Khan Academy" },
+      { token: "glossier", name: "Glossier" },
+      { token: "faire", name: "Faire" },
+      { token: "trivago", name: "trivago" },
+      { token: "wise", name: "Wise" },
+      { token: "adyen", name: "Adyen" },
+      { token: "n26", name: "N26" },
+      { token: "mercury", name: "Mercury" },
     ];
     for (const c of ghCompanies) {
       try {
         const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${c.token}/jobs?content=true`, { headers: { "User-Agent": USER_AGENT } });
         if (!res.ok) continue;
         const json = await res.json();
-        for (const it of (json.jobs || [])) {
+        const sortedGh = [...(json.jobs || [])]
+          .sort((a, b) => (b.updated_at ? new Date(b.updated_at).getTime() : 0) - (a.updated_at ? new Date(a.updated_at).getTime() : 0))
+          .slice(0, 150);
+        for (const it of sortedGh) {
+          const locName = it.location?.name || "Worldwide";
+          const locLow = locName.toLowerCase();
+          const titleLow = (it.title || "").toLowerCase();
+          const wpType =
+            locLow.includes("remote") || titleLow.includes("remote") || locLow.includes("worldwide") || locLow.includes("anywhere")
+              ? "remote"
+              : locLow.includes("hybrid") || titleLow.includes("hybrid")
+              ? "hybrid"
+              : "on-site";
           out.push({
             title: it.title,
             company_name: c.name,
             url: it.absolute_url,
             apply_url: it.absolute_url,
-            location: it.location?.name || "Worldwide",
+            location: locName,
             description: cleanHtmlDescription(it.content),
             posted_at: it.updated_at ? new Date(it.updated_at).toISOString() : new Date().toISOString(),
-            remote: true,
+            remote: wpType === "remote",
+            workplace_type: wpType,
             source: "ats",
             ats_provider: "greenhouse",
             is_direct_company_post: true,
@@ -744,15 +807,24 @@ async function runScrape() {
         if (!res.ok) continue;
         const json = await res.json();
         for (const it of (json.jobs || [])) {
+          const locName = it.location || "Worldwide";
+          const locLow = locName.toLowerCase();
+          const wpType =
+            it.isRemote || locLow.includes("remote") || locLow.includes("worldwide")
+              ? "remote"
+              : locLow.includes("hybrid")
+              ? "hybrid"
+              : "on-site";
           out.push({
             title: it.title,
             company_name: c.name,
             url: it.jobUrl || it.applyUrl,
             apply_url: it.applyUrl || it.jobUrl,
-            location: it.location || "Worldwide",
+            location: locName,
             description: cleanHtmlDescription(it.descriptionHtml),
             posted_at: it.publishedAt ? new Date(it.publishedAt).toISOString() : new Date().toISOString(),
-            remote: true,
+            remote: wpType === "remote",
+            workplace_type: wpType,
             source: "ats",
             ats_provider: "ashby",
             is_direct_company_post: true,
@@ -774,15 +846,25 @@ async function runScrape() {
         if (!res.ok) continue;
         const json = await res.json();
         for (const it of (Array.isArray(json) ? json : [])) {
+          const locName = it.categories?.location || "Worldwide";
+          const wpRaw = (it.categories?.workplaceType || "").toLowerCase();
+          const locLow = locName.toLowerCase();
+          const wpType =
+            wpRaw.includes("remote") || locLow.includes("remote") || locLow.includes("worldwide")
+              ? "remote"
+              : wpRaw.includes("hybrid") || locLow.includes("hybrid")
+              ? "hybrid"
+              : "on-site";
           out.push({
             title: it.text,
             company_name: c.name,
             url: it.hostedUrl || it.applyUrl,
             apply_url: it.applyUrl || it.hostedUrl,
-            location: it.categories?.location || "Worldwide",
+            location: locName,
             description: cleanHtmlDescription(it.descriptionPlain || it.description),
             posted_at: it.createdAt ? new Date(it.createdAt).toISOString() : new Date().toISOString(),
-            remote: true,
+            remote: wpType === "remote",
+            workplace_type: wpType,
             source: "ats",
             ats_provider: "lever",
             is_direct_company_post: true,
@@ -1139,11 +1221,14 @@ async function runScrape() {
     if (chatId) {
       console.log(`[Telegram] Dispatching admin scrape summary & cron report to chat ${chatId}...`);
       const isHybrid = (j) => j.workArrangement === "hybrid_high_pay" || j.workplaceType === "hybrid";
+      const isOnSite = (j) => j.workArrangement === "on_site" || j.workplaceType === "on-site";
       let remoteCount = 0;
       let hybridCount = 0;
+      let onsiteCount = 0;
       let emailsExtracted = 0;
       for (const j of normalizedJobs) {
-        if (isHybrid(j)) hybridCount++;
+        if (isOnSite(j)) onsiteCount++;
+        else if (isHybrid(j)) hybridCount++;
         else remoteCount++;
         if (j.employerEmail) emailsExtracted++;
       }
@@ -1175,7 +1260,7 @@ async function runScrape() {
         `━━━━━━━━━━━━━━━━━━━━`,
         `📥 <b>Newly Ingested:</b> +${added.toLocaleString()} jobs`,
         `🔄 <b>Updated / Refreshed:</b> ${updated.toLocaleString()} jobs`,
-        `🌐 <b>Breakdown:</b> +${remoteCount.toLocaleString()} Remote • +${hybridCount.toLocaleString()} Hybrid ($90k+)`,
+        `🌐 <b>Breakdown:</b> +${remoteCount.toLocaleString()} Remote • +${hybridCount.toLocaleString()} Hybrid • +${onsiteCount.toLocaleString()} On-Site`,
         `📧 <b>Employer Emails:</b> ${emailsExtracted.toLocaleString()} extracted`,
         `📊 <b>Total Active Listings:</b> ${pruned.length.toLocaleString()}`,
         `⏱ <b>Duration:</b> ${durationSec}s`,
