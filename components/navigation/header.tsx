@@ -42,24 +42,6 @@ export function Header() {
             Browse Jobs
           </Link>
           <Link
-            href="/remote-dev-jobs"
-            className="hover:text-[#FF4742] transition-colors"
-          >
-            Engineering
-          </Link>
-          <Link
-            href="/remote-design-jobs"
-            className="hover:text-[#FF4742] transition-colors"
-          >
-            Design
-          </Link>
-          <Link
-            href="/remote-marketing-jobs"
-            className="hover:text-[#FF4742] transition-colors"
-          >
-            Marketing
-          </Link>
-          <Link
             href="/dashboard"
             className="hover:text-[#FF4742] transition-colors"
           >
@@ -140,27 +122,6 @@ export function Header() {
               className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
             >
               🔍 Browse Jobs
-            </Link>
-            <Link
-              href="/remote-dev-jobs"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
-            >
-              💻 Engineering
-            </Link>
-            <Link
-              href="/remote-design-jobs"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
-            >
-              🎨 Design
-            </Link>
-            <Link
-              href="/remote-marketing-jobs"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
-            >
-              📈 Marketing
             </Link>
             <Link
               href="/features"
