@@ -31,19 +31,12 @@ export function AuthButtons() {
 
   const renderSessionControls = (includeSignOut: boolean) => (
     <div className="flex items-center gap-1.5 sm:gap-2">
-      {!isOnboardingCompleted ? (
+      {!isOnboardingCompleted && (
         <Link
           href="/onboarding"
           className="text-xs font-bold px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition-colors shadow-xs whitespace-nowrap"
         >
           Finish Setup
-        </Link>
-      ) : (
-        <Link
-          href="/dashboard"
-          className="text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 transition-colors whitespace-nowrap"
-        >
-          Account
         </Link>
       )}
 

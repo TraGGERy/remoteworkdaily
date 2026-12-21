@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, Sparkles, Star, XCircle } from "lucide-react"
 import { getAllJobs, triggerBackgroundSyncIfStale } from "@/lib/jobs-repository";
 import { sanitizeJobForPublic } from "@/lib/job-sanitizer";
 import { isPostedTodayUtcOrRecent } from "@/lib/filter-jobs";
+import { selectTopQualityDigitalJobs } from "@/lib/job-quality-judge";
 import { HeroJobPreview } from "@/components/landing/hero-job-preview";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
@@ -32,7 +33,7 @@ export default function Home() {
   const allJobs = getAllJobs();
   const topSchemas = allJobs.slice(0, 10).map((job) => generateJobPostingSchema(job));
   const publicJobs = allJobs.slice(0, 100).map((job) => sanitizeJobForPublic(job));
-  const previewCards = publicJobs.slice(0, 3);
+  const previewCards = selectTopQualityDigitalJobs(publicJobs, 3);
   const todayJobsCount = allJobs.filter((job) => isPostedTodayUtcOrRecent(job.postedAt)).length;
 
   return (
@@ -124,8 +125,8 @@ export default function Home() {
           </div>
 
           {/* Overlapping Product Preview Mockup Card */}
-          <div className="mt-9 mx-auto max-w-4xl rounded-t-2xl bg-[#F3F4F8] dark:bg-neutral-900 p-4 sm:p-6 shadow-2xl border-x border-t border-white/25 text-left">
-            <div className="grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-start">
+          <div className="mt-9 mx-auto max-w-4xl rounded-t-2xl bg-[#F3F4F8] dark:bg-neutral-900 p-4 sm:p-6 shadow-2xl border-x border-t border-white/25 text-left overflow-hidden">
+            <div className="grid grid-cols-1 md:grid-cols-[200px_minmax(0,1fr)] gap-4 items-start">
               {/* Mini Filters Sidebar Preview */}
               <div className="hidden md:block rounded-xl bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
                 <div className="text-xs font-extrabold text-neutral-900 dark:text-white">Filters</div>

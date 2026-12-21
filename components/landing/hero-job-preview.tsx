@@ -45,7 +45,7 @@ export function HeroJobPreview({ initialJobs }: HeroJobPreviewProps) {
       : initialJobs.slice(0, 3);
 
   return (
-    <div className="space-y-2.5">
+    <div className="space-y-2.5 min-w-0">
       {previewCards.map((job, idx) => {
         const salary = formatSalary(job.salaryMin, job.salaryMax, job.salaryCurrency);
         const isToday = isPostedTodayUtcOrRecent(job.postedAt);
@@ -54,14 +54,15 @@ export function HeroJobPreview({ initialJobs }: HeroJobPreviewProps) {
         return (
           <div
             key={job.id}
-            className={`rounded-xl bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm hover:border-[#FF4742] transition-colors ${
+            className={`min-w-0 overflow-hidden rounded-xl bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800 p-4 shadow-sm hover:border-[#FF4742] transition-colors ${
               idx === 0 ? "md:ml-6" : idx === 1 ? "md:ml-3" : ""
             }`}
           >
-            <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start justify-between gap-2 min-w-0">
               <a
                 href="#jobs-board"
-                className="font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white hover:text-[#FF4742] transition-colors truncate block"
+                title={job.title}
+                className="min-w-0 flex-1 font-extrabold text-sm sm:text-base text-neutral-900 dark:text-white hover:text-[#FF4742] transition-colors truncate block"
               >
                 {job.title}
               </a>
@@ -73,12 +74,12 @@ export function HeroJobPreview({ initialJobs }: HeroJobPreviewProps) {
               )}
             </div>
 
-            <div className="mt-1 flex items-center justify-between gap-2 flex-wrap">
+            <div className="mt-1 flex items-center justify-between gap-2 flex-wrap min-w-0">
               {isBlurred ? (
                 <button
                   type="button"
                   onClick={openUpgradeModal}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 dark:text-neutral-400 cursor-pointer group"
+                  className="inline-flex flex-wrap items-center gap-1.5 max-w-full text-left text-xs font-semibold text-neutral-500 dark:text-neutral-400 cursor-pointer group"
                 >
                   <Lock className="w-3 h-3 text-[#FF4742] shrink-0" />
                   <span className="blur-[5px] select-none">Verified Employer</span>
@@ -87,7 +88,7 @@ export function HeroJobPreview({ initialJobs }: HeroJobPreviewProps) {
                   </span>
                 </button>
               ) : (
-                <div className="inline-flex items-center gap-1.5 text-xs font-bold text-neutral-700 dark:text-neutral-300 truncate">
+                <div className="inline-flex items-center gap-1.5 max-w-full min-w-0 text-xs font-bold text-neutral-700 dark:text-neutral-300 truncate">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span className="truncate">{job.company}</span>
                 </div>

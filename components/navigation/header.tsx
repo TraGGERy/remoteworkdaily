@@ -15,18 +15,18 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between h-16 min-w-0">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-3 h-16 min-w-0">
         {/* Left: Brand Logo */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
           <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
             <div className="group-hover:scale-105 transition-transform shrink-0">
               <BrandIcon size={36} className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
             <div className="flex flex-col min-w-0">
-              <span className="font-extrabold text-base sm:text-xl tracking-tight text-neutral-900 dark:text-white flex items-center gap-1.5 truncate">
+              <span className="font-extrabold text-base sm:text-xl tracking-tight text-neutral-900 dark:text-white flex items-center gap-1.5 whitespace-nowrap truncate">
                 Remote Work <span className="text-[#FF4742]">Daily</span>
               </span>
-              <span className="text-[11px] text-neutral-500 dark:text-neutral-400 font-medium hidden sm:inline">
+              <span className="text-[11px] leading-tight text-neutral-500 dark:text-neutral-400 font-medium hidden xl:block whitespace-nowrap truncate">
                 Find jobs posted on company websites • Updated daily
               </span>
             </div>
@@ -34,7 +34,7 @@ export function Header() {
         </div>
 
         {/* Center/Desktop navigation shortcuts */}
-        <nav className="hidden lg:flex items-center gap-5 text-sm font-semibold text-neutral-600 dark:text-neutral-300">
+        <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-sm font-semibold text-neutral-600 dark:text-neutral-300 shrink-0 whitespace-nowrap">
           <Link
             href="/"
             className="hover:text-[#FF4742] transition-colors"
@@ -82,12 +82,6 @@ export function Header() {
             className="hover:text-[#FF4742] transition-colors"
           >
             Pro
-          </Link>
-          <Link
-            href="/tools/cv-tailor"
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-red-50 dark:bg-red-950/60 border border-red-200 dark:border-red-900/60 text-xs font-bold text-[#FF4742] hover:bg-red-100 transition-colors"
-          >
-            <span>✨ AI CV Tailor</span>
           </Link>
         </nav>
 
@@ -148,13 +142,6 @@ export function Header() {
               🔍 Browse Jobs
             </Link>
             <Link
-              href="/dashboard"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
-            >
-              👤 Account &amp; Alerts
-            </Link>
-            <Link
               href="/remote-dev-jobs"
               onClick={() => setMobileMenuOpen(false)}
               className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
@@ -195,13 +182,6 @@ export function Header() {
               className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200 col-span-2"
             >
               🚀 Direct ATS Pro Plans
-            </Link>
-            <Link
-              href="/tools/cv-tailor"
-              onClick={() => setMobileMenuOpen(false)}
-              className="p-3 min-h-[44px] flex items-center gap-2 rounded-xl bg-red-50 dark:bg-red-950/40 font-bold text-[#FF4742] col-span-2 border border-red-200 dark:border-red-900/60"
-            >
-              <span>✨ AI CV &amp; Cover Letter Studio (PDF)</span>
             </Link>
           </div>
           <div className="pt-3 border-t border-neutral-200 dark:border-neutral-800 flex justify-center">
