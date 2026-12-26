@@ -2,8 +2,8 @@ name: Automated 4-Hour Global Job Ingestion & Telegram Alert Pipeline
 
 on:
   schedule:
-    # Runs every 4 hours (6x/day) so the latest jobs are always within a 6-hour freshness window
-    - cron: '0 */4 * * *'
+    # Runs every 4 hours at :17 past the hour (off-peak minute to avoid GitHub Actions :00 throttling/drops)
+    - cron: '17 */4 * * *'
   workflow_dispatch:
     inputs:
       target_jobs:

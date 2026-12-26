@@ -208,11 +208,11 @@ export function classifyJobArrangement(params: {
   };
 }
 
-export const JOB_RETENTION_DAYS = 60;
+export const JOB_RETENTION_DAYS = 7;
 export const JOB_RETENTION_MS = JOB_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 /**
- * Checks whether a job was posted more than 60 days (2 months) ago.
+ * Checks whether a job was posted more than 7 days ago.
  */
 export function isJobExpired(postedAt: string | Date): boolean {
   if (!postedAt) return false;

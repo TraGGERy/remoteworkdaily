@@ -401,7 +401,8 @@ export function getAllJobs(forceReload: boolean = false): Job[] {
   const jobs = ensureDataFile(forceReload);
   const now = Date.now();
 
-  // Purge any jobs older than 60 days (2 months) from local list and Supabase
+  // Purge any jobs older than JOB_RETENTION_DAYS from local list and Supabase
+  // Safety guard: never wipe the entire board to 0 jobs if all cached jobs are stale
   const activeJobs: Job[] = [];
   const purgedExpiredIds: string[] = [];
   for (const j of jobs) {
@@ -412,12 +413,14 @@ export function getAllJobs(forceReload: boolean = false): Job[] {
     }
   }
 
-  if (purgedExpiredIds.length > 0) {
+  if (purgedExpiredIds.length > 0 && activeJobs.length > 0) {
     saveJobs(activeJobs);
     deleteJobsFromSupabase(
       purgedExpiredIds,
       new Date(now - JOB_RETENTION_MS).toISOString()
     ).catch(() => {});
+  } else if (activeJobs.length === 0 && jobs.length > 0) {
+    activeJobs.push(...jobs);
   }
 
   // Automated Public Sector & General Deadline Expiration (mirrored to Supabase)

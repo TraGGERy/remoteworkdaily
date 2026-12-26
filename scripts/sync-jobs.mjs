@@ -208,7 +208,7 @@ function classifyJobArrangement(params) {
   };
 }
 
-const JOB_RETENTION_DAYS = 60;
+const JOB_RETENTION_DAYS = 7;
 const JOB_RETENTION_MS = JOB_RETENTION_DAYS * 24 * 60 * 60 * 1000;
 
 function isJobExpired(postedAt) {
@@ -1027,8 +1027,8 @@ async function runScrape() {
   // Strictly sort by postedAt descending so today's newest jobs are always at the top
   merged.sort((a, b) => (new Date(b.postedAt).getTime() || 0) - (new Date(a.postedAt).getTime() || 0));
 
-  // Retain all listings within the 2-month (60-day) window.
-  // Purge any stale listings older than 60 days from local file and Supabase.
+  // Retain all listings within the 7-day window.
+  // Purge any stale listings older than 7 days from local file and Supabase.
   const pruned = [];
   const expiredIds = [];
   for (const it of merged) {
@@ -1038,7 +1038,7 @@ async function runScrape() {
       pruned.push(it);
     }
   }
-  console.log(`[Retention] Retained ${pruned.length} active jobs within 60 days; pruned ${expiredIds.length} expired jobs.`);
+  console.log(`[Retention] Retained ${pruned.length} active jobs within ${JOB_RETENTION_DAYS} days; pruned ${expiredIds.length} expired jobs.`);
 
   for (const it of pruned) {
     if (it.description && it.description.length > 250) {
@@ -1102,7 +1102,7 @@ async function runScrape() {
   console.log(`✅ Job Ingestion Completed in ${durationSec}s`);
   console.log(`   +${added} newly added jobs`);
   console.log(`   ${updated} existing jobs refreshed`);
-  console.log(`   ${expiredIds.length} expired (>60 days) jobs deleted`);
+  console.log(`   ${expiredIds.length} expired (>${JOB_RETENTION_DAYS} days) jobs deleted`);
   console.log(`   ${pruned.length} total active verified listings in database`);
   console.log(`========================================================\n`);
 
@@ -1116,7 +1116,7 @@ async function runScrape() {
           await supabase.from("jobs").delete().in("id", expiredIds.slice(i, i + 200));
         }
       }
-      console.log(`[Supabase] Cleaned up jobs older than 60 days (${expiredIds.length} locally expired IDs purged).`);
+      console.log(`[Supabase] Cleaned up jobs older than ${JOB_RETENTION_DAYS} days (${expiredIds.length} locally expired IDs purged).`);
     } catch (cleanErr) {
       console.warn(`[Supabase] Retention deletion notice:`, cleanErr.message);
     }
