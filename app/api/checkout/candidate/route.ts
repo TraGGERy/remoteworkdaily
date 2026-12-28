@@ -137,7 +137,7 @@ export async function POST(request: Request) {
       mode: "dev_simulated",
       plan: planId,
       selectedCategories: normalizedCategories,
-      url: `/dashboard?subscription=success&plan=${planId}`,
+      url: `/?subscription=success&plan=${planId}#jobs-board`,
     });
 
     response.cookies.set(SESSION_COOKIE_NAME, signSessionEmail(cleanEmail), {

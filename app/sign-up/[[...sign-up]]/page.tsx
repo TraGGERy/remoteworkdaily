@@ -61,7 +61,7 @@ export default function SignUpPage() {
       }
 
       await refreshSubscription();
-      router.push(data.onboardingCompleted ? "/dashboard" : "/onboarding");
+      router.push(data.onboardingCompleted ? "/#jobs-board" : "/onboarding");
     } catch {
       setError("Network error while creating account.");
     } finally {

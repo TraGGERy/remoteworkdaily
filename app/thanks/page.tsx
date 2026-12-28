@@ -2,12 +2,13 @@
 
 import React, { useEffect, Suspense } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CheckCircle2, ArrowRight, Sparkles, ShieldCheck, Briefcase } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
 import { CANDIDATE_PRICING, CandidatePlanId, JOB_POSTING_PRICING } from "@/lib/constants";
 
 function ThanksContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const sessionId = searchParams.get("session_id");
   const plan = searchParams.get("plan");
@@ -60,7 +61,15 @@ function ThanksContent() {
 
       window.minilytics("goal", "purchase_completed", Object.keys(payload).length > 0 ? payload : undefined);
     }
-  }, [sessionId, plan, isSubscription, isEmployer, simulateSubscription, refreshSubscription]);
+
+    // 3. Auto-redirect paid candidates straight to the Jobs board on both mobile and desktop
+    if (!isEmployer) {
+      const timer = setTimeout(() => {
+        router.push("/#jobs-board");
+      }, 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [sessionId, plan, isSubscription, isEmployer, simulateSubscription, refreshSubscription, searchParams, router]);
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center items-center px-4 py-16">
@@ -113,12 +122,18 @@ function ThanksContent() {
         {/* Primary Call to Action */}
         <div className="space-y-3">
           <Link
-            href="/"
+            href="/#jobs-board"
             className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition-all shadow-md active:scale-[0.98]"
           >
             <span>{isEmployer ? "View on Job Board" : "Explore Verified Remote Jobs"}</span>
             <ArrowRight className="w-4 h-4" />
           </Link>
+
+          {!isEmployer && (
+            <p className="text-xs text-slate-400">
+              Redirecting you to the job board...
+            </p>
+          )}
 
           {!isEmployer && (
             <Link

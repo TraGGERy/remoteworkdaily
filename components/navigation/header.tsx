@@ -81,7 +81,7 @@ export function Header() {
         {/* Right: Actions */}
         <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           {/* Primary Candidate Conversion CTA */}
-          {isSignedIn && !isOnboardingCompleted ? (
+          {showSignedInUI && !isOnboardingCompleted ? (
             <Link
               href="/onboarding"
               className="hidden sm:inline-flex items-center gap-1.5 px-4 py-2 text-sm font-bold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all active:scale-95"
@@ -89,7 +89,7 @@ export function Header() {
               <Sparkles className="w-3.5 h-3.5" />
               <span>Complete Onboarding →</span>
             </Link>
-          ) : !hasActiveSubscription ? (
+          ) : !(mounted && hasActiveSubscription) ? (
             <button
               type="button"
               onClick={openUpgradeModal}

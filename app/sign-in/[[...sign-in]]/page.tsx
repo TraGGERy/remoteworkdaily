@@ -61,7 +61,7 @@ export default function SignInPage() {
       }
 
       await refreshSubscription();
-      router.push(data.onboardingCompleted ? "/dashboard" : "/onboarding");
+      router.push(data.onboardingCompleted ? "/#jobs-board" : "/onboarding");
     } catch {
       setError("Network error while signing in.");
     } finally {
@@ -81,7 +81,7 @@ export default function SignInPage() {
 
       <div className="w-full max-w-md">
         {isConfigured ? (
-          <SignIn routing="path" path="/sign-in" fallbackRedirectUrl="/dashboard" />
+          <SignIn routing="path" path="/sign-in" fallbackRedirectUrl="/#jobs-board" />
         ) : (
           <div className="p-8 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-xl space-y-5">
             <div className="text-center space-y-2">

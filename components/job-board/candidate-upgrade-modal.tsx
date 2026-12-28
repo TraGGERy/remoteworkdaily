@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { CANDIDATE_PRICING, CandidatePlanId } from "@/lib/constants";
 import { ShieldCheck, CheckCircle2, X, Sparkles, Lock, Check, XCircle } from "lucide-react";
 import { useSubscription } from "@/components/auth/subscription-context";
 
 export function CandidateUpgradeModal() {
+  const router = useRouter();
   const {
     isUpgradeModalOpen,
     closeUpgradeModal,
@@ -171,10 +173,13 @@ export function CandidateUpgradeModal() {
             </p>
             <button
               type="button"
-              onClick={handleClose}
-              className="px-6 py-2.5 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35]"
+              onClick={() => {
+                handleClose();
+                router.push("/#jobs-board");
+              }}
+              className="px-6 py-2.5 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] cursor-pointer"
             >
-              Continue to Dashboard
+              View Unlocked Jobs
             </button>
           </div>
         ) : (

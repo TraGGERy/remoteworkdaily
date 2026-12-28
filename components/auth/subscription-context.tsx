@@ -68,44 +68,10 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const [subscriptionPlan, setSubscriptionPlan] = useState<string | null>(null);
   const [passExpiresAt, setPassExpiresAt] = useState<string | null>(null);
   const [passDaysRemaining, setPassDaysRemaining] = useState<number | null>(null);
-  const [selectedCategories, setSelectedCategories] = useState<string[]>(() => {
-    if (typeof window !== "undefined") {
-      try {
-        const saved = localStorage.getItem("rwd_selected_categories");
-        if (saved) {
-          const parsed = JSON.parse(saved);
-          if (Array.isArray(parsed)) {
-            return normalizeCategoryIds(parsed);
-          }
-        }
-      } catch {}
-    }
-    return [];
-  });
+  const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const wasClerkSignedInRef = useRef(false);
-  const [storedEmail, setStoredEmail] = useState<string | null>(() => {
-    if (typeof window !== "undefined") {
-      const email = localStorage.getItem("remotework_user_email");
-      if (email) return email;
-      try {
-        const draft = localStorage.getItem("careerhound_onboarding_draft");
-        if (draft) {
-          const parsed = JSON.parse(draft);
-          if (parsed.candidateEmail) return parsed.candidateEmail;
-        }
-      } catch {}
-    }
-    return null;
-  });
-  const [isOnboardingCompleted, setIsOnboardingCompleted] = useState<boolean>(() => {
-    if (typeof window !== "undefined") {
-      const local = localStorage.getItem("rwd_onboarding_completed") === "true";
-      const session = sessionStorage.getItem("rwd_onboarding_completed") === "true";
-      const cookie = document.cookie.includes("rwd_onboarding_completed=true");
-      return local || session || cookie;
-    }
-    return false;
-  });
+  const [storedEmail, setStoredEmail] = useState<string | null>(null);
+  const [isOnboardingCompleted, setIsOnboardingCompleted] = useState<boolean>(false);
 
   // Safely hook into Clerk if configured
   let clerkUser: ReturnType<typeof useUser>["user"] = null;
@@ -215,6 +181,26 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     const isSubscriptionReturn =
       typeof window !== "undefined" &&
       new URLSearchParams(window.location.search).get("subscription") === "success";
+
+    // Hydrate persisted client preferences & onboarding state after mount (avoids SSR/client React #418 mismatch)
+    if (typeof window !== "undefined") {
+      try {
+        const savedCats = localStorage.getItem("rwd_selected_categories");
+        if (savedCats) {
+          const parsed = JSON.parse(savedCats);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setTimeout(() => setSelectedCategories(normalizeCategoryIds(parsed)), 0);
+          }
+        }
+      } catch {}
+
+      const localCompleted = localStorage.getItem("rwd_onboarding_completed") === "true";
+      const sessionCompleted = sessionStorage.getItem("rwd_onboarding_completed") === "true";
+      const cookieCompleted = document.cookie.includes("rwd_onboarding_completed=true");
+      if (localCompleted || sessionCompleted || cookieCompleted) {
+        setTimeout(() => setIsOnboardingCompleted(true), 0);
+      }
+    }
 
     // Check local storage for simulation or cached pass (will be verified against server below)
     const cached = typeof window !== "undefined" ? localStorage.getItem("remotework_active_subscription") : null;
