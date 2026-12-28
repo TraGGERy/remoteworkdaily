@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
 
 const publishableKey = process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -7,21 +7,30 @@ const isClerkConfigured =
   !publishableKey.includes("placeholder") &&
   (publishableKey.startsWith("pk_test_") || publishableKey.startsWith("pk_live_"));
 
-// Public-First strategy: Only protect routes that strictly require authentication.
-// Dashboard is accessible to email-onboarded and Stripe-subscribed users without forcing a Clerk /sign-in redirect.
+// Protected routes: /dashboard requires an authenticated session (Clerk userId or verified session cookie).
 const isProtectedRoute = createRouteMatcher([
   "/dashboard(.*)",
 ]);
 
+function hasAppSessionCookie(req: NextRequest): boolean {
+  const sessionCookie = req.cookies.get("rwd_session")?.value;
+  const onboardingCookie =
+    req.cookies.get("rwd_onboarding_completed")?.value === "true" ||
+    req.cookies.get("onboarding_completed")?.value === "true";
+  return Boolean(sessionCookie || onboardingCookie);
+}
+
 const middleware = isClerkConfigured
   ? clerkMiddleware(async (auth, req) => {
-      // Intentionally skip auth.protect() on /dashboard so email-onboarded
-      // and Stripe-subscribed candidates can view their dashboard without being redirected to /sign-in.
-
       const { userId, sessionClaims } = await auth();
       if (isProtectedRoute(req) && !userId) {
-        // Unauthenticated visitors may view the /dashboard preview without being forced to /sign-in
-        return NextResponse.next();
+        // Allow email-onboarded / Stripe-subscribed session cookie holders, but block logged-out visitors.
+        if (hasAppSessionCookie(req)) {
+          return NextResponse.next();
+        }
+        const signInUrl = new URL("/sign-in", req.url);
+        signInUrl.searchParams.set("redirect_url", req.nextUrl.pathname);
+        return NextResponse.redirect(signInUrl);
       }
       if (userId) {
         const claims = sessionClaims as Record<string, unknown> | undefined;
@@ -51,7 +60,12 @@ const middleware = isClerkConfigured
         }
       }
     })
-  : function defaultMiddleware() {
+  : function defaultMiddleware(req: NextRequest) {
+      if (isProtectedRoute(req) && !hasAppSessionCookie(req)) {
+        const signInUrl = new URL("/sign-in", req.url);
+        signInUrl.searchParams.set("redirect_url", req.nextUrl.pathname);
+        return NextResponse.redirect(signInUrl);
+      }
       return NextResponse.next();
     };
 

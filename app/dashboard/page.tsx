@@ -43,7 +43,6 @@ import {
   Lock,
   LogOut,
   UserCheck,
-  KeyRound,
 } from "lucide-react";
 
 type DashboardTab = "tracker" | "subscription" | "settings" | "employer";
@@ -99,26 +98,25 @@ export default function DashboardPage() {
     openUpgradeModal,
     refreshSubscription,
     signOutSession,
-    simulateSubscription,
   } = useSubscription();
 
   const { isConfigured } = useAppAuth();
 
   const [activeTab, setActiveTab] = useState<DashboardTab>("tracker");
 
-  // Unauthenticated Preview Restore Pass State
-  const [restoreEmail, setRestoreEmail] = useState("");
-  const [isRestoring, setIsRestoring] = useState(false);
-  const [restoreMessage, setRestoreMessage] = useState<{
-    type: "success" | "error";
-    text: string;
-  } | null>(null);
-
   // Saved Jobs & Application Tracker State
   const [trackedJobs, setTrackedJobs] = useState<TrackedJob[]>([]);
   const [trackerFilter, setTrackerFilter] = useState<"all" | ApplicationStatus>("all");
   const [hydratedJobsMap, setHydratedJobsMap] = useState<Record<string, Job>>({});
   const hydratedAttemptedRef = useRef<Set<string>>(new Set());
+
+  // Redirect State (a): Unauthenticated Visitor -> /sign-in (logged-out users cannot view /dashboard)
+  useEffect(() => {
+    if (isLoading) return;
+    if (!isSignedIn) {
+      router.replace("/sign-in");
+    }
+  }, [isLoading, isSignedIn, router]);
 
   // Redirect State (b): Signed-In, Not Onboarded -> /onboarding
   useEffect(() => {
@@ -370,89 +368,6 @@ export default function DashboardPage() {
     });
   };
 
-  const handleRestoreAccess = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanEmail = restoreEmail.trim().toLowerCase();
-    if (!cleanEmail || !cleanEmail.includes("@")) {
-      setRestoreMessage({ type: "error", text: "Please enter a valid email address." });
-      return;
-    }
-
-    setIsRestoring(true);
-    setRestoreMessage(null);
-    try {
-      const sessionRes = await fetch("/api/user/session", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ email: cleanEmail }),
-      });
-
-      const sessionData: {
-        success?: boolean;
-        onboardingCompleted?: boolean;
-        hasActiveSubscription?: boolean;
-        selectedCategories?: string[];
-        error?: string;
-      } = await sessionRes.json().catch(() => ({}));
-
-      if (!sessionRes.ok) {
-        setRestoreMessage({
-          type: "error",
-          text:
-            sessionRes.status === 401 || sessionRes.status === 403
-              ? "Please sign in with your Clerk account first to verify your email and restore access."
-              : sessionData.error ||
-                "Unable to restore access for that email. Please sign in or start onboarding.",
-        });
-        return;
-      }
-
-      if (typeof window !== "undefined") {
-        localStorage.setItem("remotework_user_email", cleanEmail);
-        if (sessionData.onboardingCompleted) {
-          localStorage.setItem("rwd_onboarding_completed", "true");
-          sessionStorage.setItem("rwd_onboarding_completed", "true");
-          document.cookie =
-            "rwd_onboarding_completed=true; path=/; max-age=31536000; SameSite=Lax";
-        }
-        if (
-          Array.isArray(sessionData.selectedCategories) &&
-          sessionData.selectedCategories.length > 0
-        ) {
-          localStorage.setItem(
-            "rwd_selected_categories",
-            JSON.stringify(normalizeCategoryIds(sessionData.selectedCategories))
-          );
-        }
-        if (sessionData.hasActiveSubscription) {
-          simulateSubscription(true, "monthly");
-        } else {
-          localStorage.removeItem("remotework_active_subscription");
-        }
-      }
-
-      await refreshSubscription();
-      setRestoreMessage({
-        type: "success",
-        text: sessionData.hasActiveSubscription
-          ? "Active Direct ATS Pass restored! Unlocking your account..."
-          : "Account session restored! Redirecting...",
-      });
-
-      if (!sessionData.onboardingCompleted) {
-        router.push("/onboarding");
-      }
-    } catch {
-      setRestoreMessage({
-        type: "error",
-        text: "Network error while restoring access. Please try again.",
-      });
-    } finally {
-      setIsRestoring(false);
-    }
-  };
-
   const handleSendTestDigest = async () => {
     if (!activeCandidateEmail) {
       alert("Please enter your account email first.");
@@ -675,172 +590,25 @@ export default function DashboardPage() {
     );
   }
 
-  // State (a): Unauthenticated Visitor -> Conversion-focused Account Management Preview (No hard login wall)
+  // State (a): Unauthenticated Visitor -> Redirect to /sign-in (logged-out users cannot view /dashboard)
   if (!isSignedIn) {
     return (
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 sm:py-12 space-y-8">
-        <div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-500 hover:text-neutral-900 dark:hover:text-white mb-4 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span>Back to remote jobs</span>
-          </Link>
-
-          <div className="rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-gradient-to-br from-white via-neutral-50 to-red-50/40 dark:from-neutral-900 dark:via-neutral-900 dark:to-red-950/20 p-6 sm:p-10 shadow-sm space-y-6">
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-              <div className="space-y-3 max-w-2xl">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 text-xs font-black uppercase tracking-wider">
-                  <Sparkles className="w-3.5 h-3.5" />
-                  <span>Account Management Preview</span>
-                </div>
-                <h1 className="text-2xl sm:text-4xl font-black text-neutral-900 dark:text-white tracking-tight leading-tight">
-                  Your Personal Direct ATS Career Hub
-                </h1>
-                <p className="text-sm sm:text-base text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                  Complete quick onboarding to save your target job categories, track saved &amp; applied roles, and unlock every blurred company name from $3.99/week.
-                </p>
-              </div>
-
-              <div className="flex flex-col sm:flex-row lg:flex-col gap-2.5 shrink-0">
-                <Link
-                  href="/onboarding"
-                  className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-sm font-black bg-[#FF4742] text-white hover:bg-[#e03a35] shadow-lg shadow-red-500/20 transition-all"
-                >
-                  <Sparkles className="w-4 h-4" />
-                  <span>Get Matched &amp; Start Onboarding &rarr;</span>
-                </Link>
-                <div className="flex items-center gap-2">
-                  <Link
-                    href="/sign-up"
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 transition-opacity"
-                  >
-                    <span>Sign Up Free</span>
-                  </Link>
-                  <Link
-                    href="/sign-in"
-                    className="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl text-xs font-bold border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors"
-                  >
-                    <span>Sign In</span>
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
+      <div className="max-w-xl mx-auto px-4 sm:px-6 py-16 text-center space-y-4">
+        <div className="w-12 h-12 mx-auto rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-[#FF4742] flex items-center justify-center">
+          <Lock className="w-6 h-6" />
         </div>
-
-        {/* Preview Grid: What Members Unlock */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Card 1: Direct Company Names Preview */}
-          <div className="p-6 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-black uppercase tracking-wider text-[#FF4742]">
-                Direct ATS Access
-              </span>
-              <button
-                type="button"
-                onClick={openUpgradeModal}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-black bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300 border border-amber-300/60 hover:bg-[#FF4742] hover:text-white transition-colors cursor-pointer"
-              >
-                <Lock className="w-3 h-3" />
-                <span>Unlock Companies</span>
-              </button>
-            </div>
-            <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-              Reveal Every Blurred Company &amp; Hiring Link
-            </h2>
-            <div className="p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-sm text-neutral-900 dark:text-white">
-                  Senior Staff Software Engineer
-                </span>
-                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  $175k - $220k
-                </span>
-              </div>
-              <div className="flex items-center gap-2 text-xs text-neutral-500">
-                <span className="font-semibold blur-[5px] select-none">Verified Employer</span>
-                <button
-                  type="button"
-                  onClick={openUpgradeModal}
-                  className="text-[11px] font-black text-[#FF4742] hover:underline cursor-pointer"
-                >
-                  Upgrade to unlock &rarr;
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Interactive Category Stream Preview */}
-          <div className="p-6 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm space-y-4">
-            <span className="text-xs font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
-              Curated Category Preferences
-            </span>
-            <h2 className="text-lg font-extrabold text-neutral-900 dark:text-white">
-              Pick Your Job Categories &amp; Browse Latest Daily Roles
-            </h2>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Jump directly into today&apos;s newest remote postings or save your categories during onboarding:
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {SELECTABLE_CATEGORIES.slice(0, 8).map((cat) => (
-                <Link
-                  key={cat.id}
-                  href={`/?categories=${encodeURIComponent(cat.id)}`}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-[#FF4742] hover:text-[#FF4742] transition-colors"
-                >
-                  <span>{cat.icon}</span>
-                  <span>{cat.label}</span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {/* Restore Existing Pass / Session Card */}
-        <div className="p-6 sm:p-7 rounded-3xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-1.5 max-w-xl">
-            <div className="flex items-center gap-2 text-neutral-900 dark:text-white font-extrabold text-base">
-              <KeyRound className="w-4 h-4 text-[#FF4742]" />
-              <h2>Already subscribed or onboarded? Restore Existing Pass</h2>
-            </div>
-            <p className="text-xs text-neutral-500 dark:text-neutral-400">
-              Enter the email tied to your Direct ATS Pass or onboarding profile to restore access in this browser.
-            </p>
-          </div>
-
-          <form onSubmit={handleRestoreAccess} className="w-full lg:w-auto space-y-2">
-            <div className="flex flex-col sm:flex-row gap-2">
-              <input
-                type="email"
-                required
-                value={restoreEmail}
-                onChange={(e) => setRestoreEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="px-3.5 py-2.5 text-sm rounded-xl border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-[#FF4742] sm:w-64"
-              />
-              <button
-                type="submit"
-                disabled={isRestoring}
-                className="px-5 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-neutral-900 dark:bg-white text-white dark:text-neutral-900 hover:opacity-90 transition-opacity cursor-pointer disabled:opacity-50 whitespace-nowrap"
-              >
-                {isRestoring ? "Restoring..." : "Restore Existing Pass"}
-              </button>
-            </div>
-            {restoreMessage && (
-              <p
-                className={`text-xs font-semibold ${
-                  restoreMessage.type === "success"
-                    ? "text-emerald-600 dark:text-emerald-400"
-                    : "text-red-600 dark:text-red-400"
-                }`}
-              >
-                {restoreMessage.text}
-              </p>
-            )}
-          </form>
-        </div>
+        <h1 className="text-xl font-black text-neutral-900 dark:text-white">
+          Sign in required
+        </h1>
+        <p className="text-sm text-neutral-500 dark:text-neutral-400">
+          Redirecting you to sign in to access your dashboard...
+        </p>
+        <Link
+          href="/sign-in"
+          className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] transition-colors"
+        >
+          <span>Go to Sign In &rarr;</span>
+        </Link>
       </div>
     );
   }

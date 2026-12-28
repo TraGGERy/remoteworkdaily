@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ThemeToggle } from "../theme/theme-toggle";
 import { AuthButtons } from "../auth/auth-buttons";
@@ -8,10 +8,19 @@ import { useSubscription } from "../auth/subscription-context";
 import { Menu, X, Lock, Sparkles } from "lucide-react";
 import { BrandIcon } from "./brand-icon";
 
+const emptySubscribe = () => () => {};
+
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
   const { isSignedIn, isOnboardingCompleted, hasActiveSubscription, openUpgradeModal } =
     useSubscription();
+
+  const showSignedInUI = mounted && isSignedIn;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md">
@@ -41,12 +50,14 @@ export function Header() {
           >
             Browse Jobs
           </Link>
-          <Link
-            href="/dashboard"
-            className="hover:text-[#FF4742] transition-colors"
-          >
-            Dashboard
-          </Link>
+          {showSignedInUI && (
+            <Link
+              href="/dashboard"
+              className="hover:text-[#FF4742] transition-colors"
+            >
+              Dashboard
+            </Link>
+          )}
           <Link
             href="/features"
             className="hover:text-[#FF4742] transition-colors"
@@ -123,6 +134,15 @@ export function Header() {
             >
               🔍 Browse Jobs
             </Link>
+            {showSignedInUI && (
+              <Link
+                href="/dashboard"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
+              >
+                📊 Dashboard
+              </Link>
+            )}
             <Link
               href="/features"
               onClick={() => setMobileMenuOpen(false)}

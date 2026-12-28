@@ -25,7 +25,7 @@ export function CandidateUpgradeModal() {
   const [restoreStatus, setRestoreStatus] = useState<"idle" | "success" | "not_found" | "error">("idle");
   const [isRestoring, setIsRestoring] = useState(false);
 
-  // Sync email from user context or localStorage
+  // Sync email from user context or localStorage, and apply any pre-selected plan from onboarding modal
   useEffect(() => {
     if (typeof window !== "undefined") {
       const stored = localStorage.getItem("remotework_user_email") || localStorage.getItem("remotework_employer_email") || "";
@@ -34,8 +34,17 @@ export function CandidateUpgradeModal() {
       } else if (stored && !email) {
         setTimeout(() => setEmail(stored), 0);
       }
+      if (isUpgradeModalOpen) {
+        try {
+          const preferred = sessionStorage.getItem("rwd_preferred_plan");
+          if (preferred === "weekly" || preferred === "monthly" || preferred === "lifetime") {
+            setTimeout(() => setSelectedPlan(preferred), 0);
+            sessionStorage.removeItem("rwd_preferred_plan");
+          }
+        } catch {}
+      }
     }
-  }, [userEmail, email]);
+  }, [userEmail, email, isUpgradeModalOpen]);
 
   if (!isUpgradeModalOpen) return null;
 

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Sparkles, X, CheckCircle2, ShieldCheck, Zap, Search } from "lucide-react";
-import { ROLE_CATEGORIES } from "@/lib/constants";
+import { ROLE_CATEGORIES, CANDIDATE_PRICING, CandidatePlanId } from "@/lib/constants";
 import { useSubscription } from "@/components/auth/subscription-context";
 
 interface CandidateOnboardingModalProps {
@@ -25,6 +25,7 @@ export function CandidateOnboardingModal({
   const [isOpen, setIsOpen] = useState(false);
   const [step, setStep] = useState<"role" | "scanning" | "offer">("role");
   const [selectedRole, setSelectedRole] = useState<string>("dev");
+  const [selectedPlan, setSelectedPlan] = useState<CandidatePlanId>("monthly");
   const [jobCountFound, setJobCountFound] = useState(142);
 
   useEffect(() => {
@@ -144,9 +145,21 @@ export function CandidateOnboardingModal({
 
   const handleUpgradeFromOnboarding = () => {
     markVisitorModalDismissed();
+    if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("rwd_preferred_plan", selectedPlan);
+      } catch {}
+    }
     setIsOpen(false);
     onOpenUpgradeModal();
   };
+
+  const selectedPlanLabel =
+    selectedPlan === "weekly"
+      ? `$${CANDIDATE_PRICING.plans.weekly.price}/week`
+      : selectedPlan === "lifetime"
+      ? `$${CANDIDATE_PRICING.plans.lifetime.price} one-time`
+      : `$${CANDIDATE_PRICING.plans.monthly.price}/month`;
 
   if (!isOpen) return null;
 
@@ -252,30 +265,60 @@ export function CandidateOnboardingModal({
 
             {/* CareerHound 3-Tier Value Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-center">
-              <div className="p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 flex sm:flex-col justify-between items-center sm:justify-center">
-                <span className="text-[10px] font-black uppercase text-neutral-500 block">Weekly</span>
+              <button
+                type="button"
+                onClick={() => setSelectedPlan("weekly")}
+                className={`p-3 rounded-2xl transition-all flex sm:flex-col justify-between items-center sm:justify-center cursor-pointer ${
+                  selectedPlan === "weekly"
+                    ? "border-2 border-[#FF4742] bg-red-50/30 dark:bg-red-950/20 shadow-sm"
+                    : "border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 hover:border-neutral-300 dark:hover:border-neutral-700"
+                }`}
+              >
+                <span className={`text-[10px] font-black uppercase block ${selectedPlan === "weekly" ? "text-[#FF4742]" : "text-neutral-500"}`}>
+                  Weekly
+                </span>
                 <div className="flex items-baseline gap-1 sm:block">
-                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$3.99</span>
+                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">${CANDIDATE_PRICING.plans.weekly.price}</span>
                   <span className="text-[10px] text-neutral-400">/week</span>
                 </div>
-              </div>
-              <div className="p-3 rounded-2xl border-2 border-[#FF4742] bg-red-50/30 dark:bg-red-950/20 shadow-sm relative flex sm:flex-col justify-between items-center sm:justify-center">
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedPlan("monthly")}
+                className={`p-3 rounded-2xl transition-all relative flex sm:flex-col justify-between items-center sm:justify-center cursor-pointer ${
+                  selectedPlan === "monthly"
+                    ? "border-2 border-[#FF4742] bg-red-50/30 dark:bg-red-950/20 shadow-sm"
+                    : "border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 hover:border-neutral-300 dark:hover:border-neutral-700"
+                }`}
+              >
                 <span className="sm:absolute sm:-top-2.5 sm:left-1/2 sm:-translate-x-1/2 px-2 py-0.5 rounded-full bg-[#FF4742] text-[9px] font-black uppercase text-white">
                   Popular
                 </span>
-                <span className="text-[10px] font-black uppercase text-[#FF4742] block">Monthly Pro</span>
+                <span className={`text-[10px] font-black uppercase block ${selectedPlan === "monthly" ? "text-[#FF4742]" : "text-neutral-500"}`}>
+                  Monthly Pro
+                </span>
                 <div className="flex items-baseline gap-1 sm:block">
-                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$9.99</span>
+                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">${CANDIDATE_PRICING.plans.monthly.price}</span>
                   <span className="text-[10px] text-neutral-400">/month</span>
                 </div>
-              </div>
-              <div className="p-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 flex sm:flex-col justify-between items-center sm:justify-center">
-                <span className="text-[10px] font-black uppercase text-emerald-600 dark:text-emerald-400 block">Lifetime</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedPlan("lifetime")}
+                className={`p-3 rounded-2xl transition-all flex sm:flex-col justify-between items-center sm:justify-center cursor-pointer ${
+                  selectedPlan === "lifetime"
+                    ? "border-2 border-[#FF4742] bg-red-50/30 dark:bg-red-950/20 shadow-sm"
+                    : "border border-neutral-200 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/40 hover:border-neutral-300 dark:hover:border-neutral-700"
+                }`}
+              >
+                <span className={`text-[10px] font-black uppercase block ${selectedPlan === "lifetime" ? "text-[#FF4742]" : "text-emerald-600 dark:text-emerald-400"}`}>
+                  Lifetime
+                </span>
                 <div className="flex items-baseline gap-1 sm:block">
-                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">$29.99</span>
+                  <span className="text-base sm:text-lg font-black text-neutral-900 dark:text-white">${CANDIDATE_PRICING.plans.lifetime.price}</span>
                   <span className="text-[10px] text-neutral-400">one-time</span>
                 </div>
-              </div>
+              </button>
             </div>
 
             <div className="space-y-2">
@@ -284,10 +327,11 @@ export function CandidateOnboardingModal({
                 onClick={handleUpgradeFromOnboarding}
                 data-ml-goal="pricing_cta"
                 data-ml-goal-location="onboarding_modal"
-                className="w-full min-h-[48px] py-3 px-4 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-xl shadow-red-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 text-center"
+                data-ml-goal-plan={selectedPlan}
+                className="w-full min-h-[48px] py-3 px-4 rounded-xl text-xs sm:text-sm font-black bg-[#FF4742] hover:bg-[#e03a35] text-white shadow-xl shadow-red-500/25 active:scale-95 transition-all flex items-center justify-center gap-2 text-center cursor-pointer"
               >
                 <Zap className="w-4 h-4 fill-current shrink-0" />
-                <span>Unlock All Direct ATS Roles (From $3.99/week)</span>
+                <span>Unlock All Direct ATS Roles — {selectedPlanLabel}</span>
               </button>
 
               <button

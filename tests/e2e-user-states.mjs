@@ -340,13 +340,12 @@ async function run() {
     assert.ok(detailBlurCount >= 1, "State (a): /jobs/[slug]/[jobSlug] must blur company name");
     await assertUpgradeCtaVisible(anonPage, "State (a) /jobs/[slug]/[jobSlug]");
 
-    // /dashboard preview while unauthenticated (no login wall)
+    // /dashboard must block unauthenticated visitors and redirect to /sign-in
     await anonPage.goto(`${baseUrl}/dashboard`, { waitUntil: "networkidle" });
     assert.ok(
-      anonPage.url().includes("/dashboard"),
-      `State (a): /dashboard must render preview without login wall redirect (got ${anonPage.url()})`
+      anonPage.url().includes("/sign-in"),
+      `State (a): /dashboard must redirect unauthenticated visitors to /sign-in (got ${anonPage.url()})`
     );
-    await assertUpgradeCtaVisible(anonPage, "State (a) /dashboard preview");
     await anonContext.close();
     console.log("[E2E] State (a) passed.");
 
