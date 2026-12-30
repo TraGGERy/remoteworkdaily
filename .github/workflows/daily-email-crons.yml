@@ -17,6 +17,20 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - name: Ping Supabase Keep-Alive (/api/cron/supabase-keepalive)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://www.remoteworkdaily.com' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::CRON_SECRET GitHub Actions secret is not set."
+            exit 1
+          fi
+          curl --fail-with-body -sS -X GET \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL}/api/cron/supabase-keepalive"
+          echo ""
+
       - name: Trigger Daily Job Digest (/api/cron/daily-digest)
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
