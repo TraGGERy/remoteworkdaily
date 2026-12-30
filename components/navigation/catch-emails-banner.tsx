@@ -2,8 +2,10 @@
 
 import React, { useState, useEffect } from "react";
 import { Mail, Check, X } from "lucide-react";
+import { useSubscription } from "@/components/auth/subscription-context";
 
 export function CatchEmailsBanner() {
+  const { isSignedIn } = useSubscription();
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [closed, setClosed] = useState(false);
@@ -52,7 +54,7 @@ export function CatchEmailsBanner() {
     sessionStorage.setItem("remoteok_catch_emails_closed", "true");
   };
 
-  if (closed || !hasScrolled) return null;
+  if (isSignedIn || closed || !hasScrolled) return null;
 
   return (
     <aside aria-label="Job alerts subscription" className="fixed bottom-0 left-0 right-0 z-30 p-3 sm:p-4 bg-neutral-900/95 dark:bg-neutral-950/95 text-white border-t border-neutral-800 backdrop-blur-md shadow-2xl transition-all">

@@ -74,6 +74,7 @@ export default middleware;
 export const config = {
   matcher: [
     "/dashboard(.*)",
+    "/jobs-board(.*)",
     "/onboarding(.*)",
     "/sign-in(.*)",
     "/sign-up(.*)",

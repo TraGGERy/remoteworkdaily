@@ -48,3 +48,8 @@ body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Prevent flash of logged-out marketing banners before client auth hydrates */
+html[data-signed-in="true"] [data-logged-out-only="true"] {
+  display: none !important;
+}

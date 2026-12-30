@@ -4,6 +4,11 @@ import { getSubscriber } from "@/lib/subscribers-repository";
 import { getUserProfileByEmail } from "@/lib/user-profiles-repository";
 import { normalizeCategoryIds } from "@/lib/constants";
 import { resolveVerifiedRequestAuth } from "@/lib/job-sanitizer";
+import {
+  mapSeniorityToExperienceLevel,
+  mapWorkArrangementToWorkplaceType,
+  normalizePreferredLocation,
+} from "@/lib/user-preferences";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -56,6 +61,23 @@ export async function GET(request: Request) {
         : profile?.target_roles || [];
     const selectedCategories = normalizeCategoryIds(rawCategories);
 
+    const userPreferences = {
+      selectedCategories,
+      minSalary:
+        typeof pass?.min_salary === "number"
+          ? pass.min_salary
+          : typeof profile?.min_salary === "number"
+          ? profile.min_salary
+          : 0,
+      preferredLocation: normalizePreferredLocation(
+        pass?.preferred_location || profile?.preferred_location
+      ),
+      workplaceType: profile
+        ? mapWorkArrangementToWorkplaceType(profile.work_arrangement, profile.work_type)
+        : "all",
+      experienceLevel: profile ? mapSeniorityToExperienceLevel(profile.seniority) : "all",
+    };
+
     let sanitizedPass = null;
     if (hasActivePass && pass) {
       const {
@@ -75,6 +97,7 @@ export async function GET(request: Request) {
       daysRemaining: hasActivePass ? expInfo?.daysRemaining ?? null : null,
       onboardingCompleted,
       selectedCategories,
+      userPreferences,
     });
   } catch (error) {
     console.error("Error checking subscription status:", error);

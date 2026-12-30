@@ -175,7 +175,7 @@ export function CandidateUpgradeModal() {
               type="button"
               onClick={() => {
                 handleClose();
-                router.push("/#jobs-board");
+                router.push("/jobs-board");
               }}
               className="px-6 py-2.5 rounded-xl text-sm font-bold bg-[#FF4742] text-white hover:bg-[#e03a35] cursor-pointer"
             >

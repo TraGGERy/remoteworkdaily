@@ -47,7 +47,7 @@ export function AuthButtons() {
             renderSessionControls(true)
           ) : (
             <>
-              <SignInButton mode="modal" fallbackRedirectUrl="/#jobs-board">
+              <SignInButton mode="modal" fallbackRedirectUrl="/jobs-board">
                 <button className="px-2.5 sm:px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 transition-colors cursor-pointer">
                   Log in
                 </button>

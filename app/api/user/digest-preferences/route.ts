@@ -16,6 +16,13 @@ import {
 import { getAllJobs } from "@/lib/jobs-repository";
 import { normalizeCategoryIds } from "@/lib/constants";
 import { resolveVerifiedRequestAuth } from "@/lib/job-sanitizer";
+import {
+  mapExperienceLevelToSeniority,
+  mapSeniorityToExperienceLevel,
+  mapWorkArrangementToWorkplaceType,
+  mapWorkplaceTypeToProfileFields,
+  normalizePreferredLocation,
+} from "@/lib/user-preferences";
 
 export const dynamic = "force-dynamic";
 
@@ -79,6 +86,15 @@ export async function GET(request: Request) {
     email: normEmail,
     isPro,
     selectedCategories: normalizedCategories,
+    userPreferences: {
+      selectedCategories: normalizedCategories,
+      minSalary,
+      preferredLocation: normalizePreferredLocation(preferredLocation),
+      workplaceType: profile
+        ? mapWorkArrangementToWorkplaceType(profile.work_arrangement, profile.work_type)
+        : "all",
+      experienceLevel: profile ? mapSeniorityToExperienceLevel(profile.seniority) : "all",
+    },
     preferences: {
       target_roles: targetRoles,
       selected_categories: normalizedCategories,
@@ -181,13 +197,48 @@ export async function POST(request: Request) {
     const parsedSalary = hasMinSalary ? Number(min_salary) : undefined;
     const validSalary =
       parsedSalary !== undefined && Number.isFinite(parsedSalary) ? parsedSalary : undefined;
-    const hasPreferredLocation =
-      typeof preferred_location === "string" && preferred_location.trim().length > 0;
-    const validLocation = hasPreferredLocation ? preferred_location.trim() : undefined;
+    const hasPreferredLocationField = typeof preferred_location === "string";
+    const validLocation = hasPreferredLocationField
+      ? preferred_location.trim() || "Worldwide"
+      : undefined;
+
+    const rawWorkplace =
+      typeof body.workplaceType === "string"
+        ? body.workplaceType
+        : typeof body.workplace_type === "string"
+        ? body.workplace_type
+        : undefined;
+    const validWorkplace =
+      rawWorkplace === "all" ||
+      rawWorkplace === "remote" ||
+      rawWorkplace === "hybrid" ||
+      rawWorkplace === "on-site"
+        ? rawWorkplace
+        : undefined;
+
+    const rawExperience =
+      typeof body.experienceLevel === "string"
+        ? body.experienceLevel
+        : typeof body.experience_level === "string"
+        ? body.experience_level
+        : undefined;
+    const validExperience =
+      rawExperience === "all" ||
+      rawExperience === "entry" ||
+      rawExperience === "mid" ||
+      rawExperience === "senior"
+        ? rawExperience
+        : undefined;
 
     const resolvedSalary = validSalary ?? profile?.min_salary ?? pass?.min_salary ?? 0;
     const resolvedLocation =
       validLocation ?? profile?.preferred_location ?? pass?.preferred_location ?? "Worldwide";
+    const workplaceFields = validWorkplace
+      ? mapWorkplaceTypeToProfileFields(validWorkplace)
+      : undefined;
+    const resolvedSeniority = validExperience
+      ? mapExperienceLevelToSeniority(validExperience)
+      : undefined;
 
     if (pass) {
       await updateCandidatePassPreferences(normEmail, {
@@ -201,19 +252,33 @@ export async function POST(request: Request) {
     const profileId =
       profile?.clerk_user_id ||
       `usr_email_${Buffer.from(normEmail).toString("base64url").slice(0, 24)}`;
-    await saveUserProfile({
+    const savedProfile = await saveUserProfile({
       clerk_user_id: profileId,
       email: normEmail,
       target_roles: roles,
       ...(validSalary !== undefined ? { min_salary: validSalary } : {}),
       ...(validLocation !== undefined ? { preferred_location: validLocation } : {}),
+      ...(workplaceFields ? workplaceFields : {}),
+      ...(resolvedSeniority !== undefined ? { seniority: resolvedSeniority } : {}),
       onboarding_completed: profile?.onboarding_completed ?? false,
     });
+
+    const userPreferences = {
+      selectedCategories: normalizedCategories,
+      minSalary: resolvedSalary,
+      preferredLocation: normalizePreferredLocation(resolvedLocation),
+      workplaceType: mapWorkArrangementToWorkplaceType(
+        savedProfile.work_arrangement,
+        savedProfile.work_type
+      ),
+      experienceLevel: mapSeniorityToExperienceLevel(savedProfile.seniority),
+    };
 
     return NextResponse.json({
       success: true,
       message: "Preferences updated. You will receive matching jobs every 3 days.",
       selectedCategories: normalizedCategories,
+      userPreferences,
       preferences: {
         target_roles: roles,
         selected_categories: normalizedCategories,

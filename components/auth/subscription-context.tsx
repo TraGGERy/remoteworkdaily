@@ -4,6 +4,11 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 import { useUser } from "@clerk/nextjs";
 import { useAppAuth } from "./auth-provider";
 import { normalizeCategoryIds } from "@/lib/constants";
+import {
+  DEFAULT_USER_PREFERENCES,
+  normalizeUserPreferences,
+  type UserJobPreferences,
+} from "@/lib/user-preferences";
 
 interface SubscriptionContextType {
   isSignedIn: boolean;
@@ -15,6 +20,8 @@ interface SubscriptionContextType {
   passDaysRemaining: number | null;
   selectedCategories: string[];
   updateSelectedCategories: (categories: string[]) => Promise<void>;
+  userPreferences: UserJobPreferences;
+  updateUserPreferences: (prefs: Partial<UserJobPreferences>) => Promise<boolean>;
   isUpgradeModalOpen: boolean;
   setUpgradeModalOpen: (open: boolean) => void;
   openUpgradeModal: () => void;
@@ -42,6 +49,8 @@ const SubscriptionContext = createContext<SubscriptionContextType>({
   passDaysRemaining: null,
   selectedCategories: [],
   updateSelectedCategories: async () => {},
+  userPreferences: DEFAULT_USER_PREFERENCES,
+  updateUserPreferences: async () => false,
   isUpgradeModalOpen: false,
   setUpgradeModalOpen: () => {},
   openUpgradeModal: () => {},
@@ -69,6 +78,9 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
   const [passExpiresAt, setPassExpiresAt] = useState<string | null>(null);
   const [passDaysRemaining, setPassDaysRemaining] = useState<number | null>(null);
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
+  const [userPreferences, setUserPreferences] = useState<UserJobPreferences>(
+    DEFAULT_USER_PREFERENCES
+  );
   const wasClerkSignedInRef = useRef(false);
   const [storedEmail, setStoredEmail] = useState<string | null>(null);
   const [isOnboardingCompleted, setIsOnboardingCompleted] = useState<boolean>(false);
@@ -149,9 +161,27 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
           }
           setIsOnboardingCompleted(true);
         }
-        if (Array.isArray(data.selectedCategories) && data.selectedCategories.length > 0) {
+        if (data.userPreferences) {
+          const normalizedPrefs = normalizeUserPreferences({
+            ...data.userPreferences,
+            selectedCategories:
+              Array.isArray(data.selectedCategories) && data.selectedCategories.length > 0
+                ? data.selectedCategories
+                : data.userPreferences.selectedCategories,
+          });
+          setUserPreferences(normalizedPrefs);
+          setSelectedCategories(normalizedPrefs.selectedCategories);
+          if (typeof window !== "undefined") {
+            localStorage.setItem("rwd_user_preferences", JSON.stringify(normalizedPrefs));
+            localStorage.setItem(
+              "rwd_selected_categories",
+              JSON.stringify(normalizedPrefs.selectedCategories)
+            );
+          }
+        } else if (Array.isArray(data.selectedCategories) && data.selectedCategories.length > 0) {
           const normalized = normalizeCategoryIds(data.selectedCategories);
           setSelectedCategories(normalized);
+          setUserPreferences((prev) => ({ ...prev, selectedCategories: normalized }));
           if (typeof window !== "undefined") {
             localStorage.setItem("rwd_selected_categories", JSON.stringify(normalized));
           }
@@ -185,11 +215,25 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     // Hydrate persisted client preferences & onboarding state after mount (avoids SSR/client React #418 mismatch)
     if (typeof window !== "undefined") {
       try {
+        const savedPrefs = localStorage.getItem("rwd_user_preferences");
+        if (savedPrefs) {
+          const parsedPrefs = normalizeUserPreferences(JSON.parse(savedPrefs));
+          setTimeout(() => {
+            setUserPreferences(parsedPrefs);
+            if (parsedPrefs.selectedCategories.length > 0) {
+              setSelectedCategories(parsedPrefs.selectedCategories);
+            }
+          }, 0);
+        }
         const savedCats = localStorage.getItem("rwd_selected_categories");
         if (savedCats) {
           const parsed = JSON.parse(savedCats);
           if (Array.isArray(parsed) && parsed.length > 0) {
-            setTimeout(() => setSelectedCategories(normalizeCategoryIds(parsed)), 0);
+            const normalized = normalizeCategoryIds(parsed);
+            setTimeout(() => {
+              setSelectedCategories(normalized);
+              setUserPreferences((prev) => ({ ...prev, selectedCategories: normalized }));
+            }, 0);
           }
         }
       } catch {}
@@ -302,6 +346,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
           localStorage.removeItem("remotework_subscription_plan");
           localStorage.removeItem("rwd_onboarding_completed");
           localStorage.removeItem("rwd_selected_categories");
+          localStorage.removeItem("rwd_user_preferences");
           sessionStorage.removeItem("rwd_onboarding_completed");
           sessionStorage.removeItem("rwd_onboarding_shown");
           document.cookie = "rwd_onboarding_completed=; path=/; max-age=0";
@@ -314,6 +359,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
           setStoredEmail(null);
           setIsOnboardingCompleted(false);
           setSelectedCategories([]);
+          setUserPreferences(DEFAULT_USER_PREFERENCES);
         }, 0);
       }
     }
@@ -404,6 +450,13 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     async (categories: string[]) => {
       const normalized = normalizeCategoryIds(categories);
       setSelectedCategories(normalized);
+      setUserPreferences((prev) => {
+        const next = { ...prev, selectedCategories: normalized };
+        if (typeof window !== "undefined") {
+          localStorage.setItem("rwd_user_preferences", JSON.stringify(next));
+        }
+        return next;
+      });
       if (typeof window !== "undefined") {
         localStorage.setItem("rwd_selected_categories", JSON.stringify(normalized));
       }
@@ -437,6 +490,50 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     [isOnboardingCompleted, primaryEmail, storedEmail]
   );
 
+  const updateUserPreferences = useCallback(
+    async (prefs: Partial<UserJobPreferences>): Promise<boolean> => {
+      const next = normalizeUserPreferences({
+        ...userPreferences,
+        ...prefs,
+      });
+      setUserPreferences(next);
+      setSelectedCategories(next.selectedCategories);
+      if (typeof window !== "undefined") {
+        localStorage.setItem("rwd_user_preferences", JSON.stringify(next));
+        localStorage.setItem("rwd_selected_categories", JSON.stringify(next.selectedCategories));
+      }
+
+      const activeEmail =
+        primaryEmail ||
+        storedEmail ||
+        (typeof window !== "undefined" ? localStorage.getItem("remotework_user_email") : null);
+
+      if (activeEmail && activeEmail.includes("@")) {
+        try {
+          const res = await fetch("/api/user/digest-preferences", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              email: activeEmail,
+              selectedCategories: next.selectedCategories,
+              target_roles: next.selectedCategories,
+              min_salary: next.minSalary,
+              preferred_location: next.preferredLocation,
+              workplaceType: next.workplaceType,
+              experienceLevel: next.experienceLevel,
+            }),
+          });
+          return res.ok;
+        } catch (err) {
+          console.warn("Failed to persist user job preferences:", err);
+          return false;
+        }
+      }
+      return true;
+    },
+    [userPreferences, primaryEmail, storedEmail]
+  );
+
   const signOutSession = useCallback(async () => {
     try {
       await fetch("/api/user/session", { method: "DELETE" });
@@ -451,6 +548,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     setStoredEmail(null);
     setIsOnboardingCompleted(false);
     setSelectedCategories([]);
+    setUserPreferences(DEFAULT_USER_PREFERENCES);
     if (typeof window !== "undefined") {
       localStorage.removeItem("remotework_user_email");
       localStorage.removeItem("remotework_employer_email");
@@ -458,10 +556,12 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       localStorage.removeItem("remotework_subscription_plan");
       localStorage.removeItem("rwd_onboarding_completed");
       localStorage.removeItem("rwd_selected_categories");
+      localStorage.removeItem("rwd_user_preferences");
       sessionStorage.removeItem("rwd_onboarding_completed");
       sessionStorage.removeItem("rwd_onboarding_shown");
       document.cookie = "rwd_onboarding_completed=; path=/; max-age=0";
       document.cookie = "onboarding_completed=; path=/; max-age=0";
+      delete document.documentElement.dataset.signedIn;
     }
   }, []);
 
@@ -545,6 +645,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
         setStoredEmail(null);
         setIsOnboardingCompleted(false);
         setSelectedCategories([]);
+        setUserPreferences(DEFAULT_USER_PREFERENCES);
         if (typeof window !== "undefined") {
           localStorage.removeItem("remotework_user_email");
           localStorage.removeItem("remotework_employer_email");
@@ -552,10 +653,12 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
           localStorage.removeItem("remotework_subscription_plan");
           localStorage.removeItem("rwd_onboarding_completed");
           localStorage.removeItem("rwd_selected_categories");
+          localStorage.removeItem("rwd_user_preferences");
           sessionStorage.removeItem("rwd_onboarding_completed");
           sessionStorage.removeItem("rwd_onboarding_shown");
           document.cookie = "rwd_onboarding_completed=; path=/; max-age=0";
           document.cookie = "onboarding_completed=; path=/; max-age=0";
+          delete document.documentElement.dataset.signedIn;
         }
 
         return { success: true };
@@ -592,23 +695,36 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     await checkSubscription(primaryEmail || stored || storedEmail);
   };
 
-  // Determine final subscription state:
+  // Determine final subscription & auth state:
   // Simulation takes precedence for dev testing; otherwise server status
   const hasActiveSubscription =
     simulatedSub !== null ? simulatedSub : hasServerSub;
+  const isSignedIn = Boolean(clerkIsSignedIn || primaryEmail || storedEmail || hasActiveSubscription || isOnboardingCompleted);
+  const effectiveIsLoading = isConfigured ? !clerkIsLoaded || isLoading : isLoading;
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (isSignedIn) {
+      document.documentElement.dataset.signedIn = "true";
+    } else if (!effectiveIsLoading) {
+      delete document.documentElement.dataset.signedIn;
+    }
+  }, [isSignedIn, effectiveIsLoading]);
 
   return (
     <SubscriptionContext.Provider
       value={{
-        isSignedIn: Boolean(clerkIsSignedIn || primaryEmail || storedEmail || hasActiveSubscription || isOnboardingCompleted),
+        isSignedIn,
         hasActiveSubscription,
-        isLoading: isConfigured ? !clerkIsLoaded || isLoading : isLoading,
+        isLoading: effectiveIsLoading,
         userEmail: primaryEmail || storedEmail,
         subscriptionPlan,
         passExpiresAt,
         passDaysRemaining,
         selectedCategories,
         updateSelectedCategories,
+        userPreferences,
+        updateUserPreferences,
         isUpgradeModalOpen,
         setUpgradeModalOpen,
         openUpgradeModal,

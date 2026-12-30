@@ -65,7 +65,7 @@ function ThanksContent() {
     // 3. Auto-redirect paid candidates straight to the Jobs board on both mobile and desktop
     if (!isEmployer) {
       const timer = setTimeout(() => {
-        router.push("/#jobs-board");
+        router.push("/jobs-board");
       }, 2500);
       return () => clearTimeout(timer);
     }
@@ -122,7 +122,7 @@ function ThanksContent() {
         {/* Primary Call to Action */}
         <div className="space-y-3">
           <Link
-            href="/#jobs-board"
+            href="/jobs-board"
             className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition-all shadow-md active:scale-[0.98]"
           >
             <span>{isEmployer ? "View on Job Board" : "Explore Verified Remote Jobs"}</span>

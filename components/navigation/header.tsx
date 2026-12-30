@@ -21,13 +21,14 @@ export function Header() {
     useSubscription();
 
   const showSignedInUI = mounted && isSignedIn;
+  const jobsHref = showSignedInUI ? "/jobs-board" : "/";
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-neutral-200 dark:border-neutral-800 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 flex items-center justify-between gap-3 h-16 min-w-0">
         {/* Left: Brand Logo */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0 shrink">
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
+          <Link href={jobsHref} className="flex items-center gap-2 sm:gap-2.5 group min-w-0">
             <div className="group-hover:scale-105 transition-transform shrink-0">
               <BrandIcon size={36} className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
@@ -45,7 +46,7 @@ export function Header() {
         {/* Center/Desktop navigation shortcuts */}
         <nav className="hidden lg:flex items-center gap-4 xl:gap-5 text-sm font-semibold text-neutral-600 dark:text-neutral-300 shrink-0 whitespace-nowrap">
           <Link
-            href="/"
+            href={jobsHref}
             className="hover:text-[#FF4742] transition-colors"
           >
             Browse Jobs
@@ -128,7 +129,7 @@ export function Header() {
         <div className="lg:hidden border-t border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 px-4 py-4 space-y-3">
           <div className="grid grid-cols-2 gap-2 text-sm">
             <Link
-              href="/"
+              href={jobsHref}
               onClick={() => setMobileMenuOpen(false)}
               className="p-3 min-h-[44px] flex items-center rounded-xl bg-neutral-50 dark:bg-neutral-900 font-semibold text-neutral-800 dark:text-neutral-200"
             >

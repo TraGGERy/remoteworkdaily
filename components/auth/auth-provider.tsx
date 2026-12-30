@@ -24,7 +24,10 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }) {
 
   if (isKeyValid) {
     return (
-      <ClerkProvider publishableKey={publishableKey}>
+      <ClerkProvider
+        publishableKey={publishableKey}
+        signInFallbackRedirectUrl="/jobs-board"
+      >
         <AuthContext.Provider value={{ isConfigured: true }}>
           <SubscriptionProvider>
             {children}

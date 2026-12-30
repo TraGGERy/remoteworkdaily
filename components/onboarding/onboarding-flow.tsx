@@ -42,6 +42,11 @@ import {
 } from "@/lib/onboarding/types";
 import { useSubscription } from "@/components/auth/subscription-context";
 import { ROLE_CATEGORIES, normalizeCategoryIds } from "@/lib/constants";
+import {
+  mapSeniorityToExperienceLevel,
+  mapWorkArrangementToWorkplaceType,
+  type UserJobPreferences,
+} from "@/lib/user-preferences";
 
 const LOCAL_STORAGE_KEY = "careerhound_onboarding_draft";
 const SELECTABLE_CATEGORIES = ROLE_CATEGORIES.filter((c) => c.id !== "all");
@@ -57,6 +62,7 @@ export function CareerHoundOnboardingFlow() {
     isLoading,
     selectedCategories: contextSelectedCategories,
     updateSelectedCategories,
+    updateUserPreferences,
     refreshSubscription,
   } = useSubscription();
   const [state, setState] = useState<OnboardingState>(INITIAL_ONBOARDING_STATE);
@@ -456,13 +462,16 @@ export function CareerHoundOnboardingFlow() {
       });
 
       const data = await res.json();
+      const onboardingPrefs = buildOnboardingPreferences(effectiveCategories);
       if (data.url) {
         await markOnboardingCompleted();
         await updateSelectedCategories(effectiveCategories);
+        await updateUserPreferences(onboardingPrefs);
         window.location.href = data.url;
       } else if (data.success) {
         await markOnboardingCompleted();
         await updateSelectedCategories(effectiveCategories);
+        await updateUserPreferences(onboardingPrefs);
         if (typeof window !== "undefined") {
           localStorage.setItem("remotework_active_subscription", "true");
           localStorage.setItem("remotework_user_email", email.trim().toLowerCase());
@@ -481,8 +490,36 @@ export function CareerHoundOnboardingFlow() {
     }
   };
 
-  const handleCompleteFreePreview = async (destination: "/" | "/dashboard" = "/") => {
+  const buildOnboardingPreferences = (effectiveCategories: string[]): UserJobPreferences => {
+    const parsedMinSalary = (() => {
+      if (state.salaryExpectation.includes("150k+")) return 150000;
+      if (state.salaryExpectation.includes("120k")) return 120000;
+      if (state.salaryExpectation.includes("90k")) return 90000;
+      if (state.salaryExpectation.includes("60k")) return 60000;
+      if (state.salaryExpectation.includes("30k")) return 30000;
+      return 0;
+    })();
+    const workArrangement =
+      state.jobTypes.includes("Remote") && state.jobTypes.includes("Hybrid")
+        ? "both"
+        : state.jobTypes.includes("Hybrid")
+        ? "hybrid_high_pay"
+        : state.jobTypes.includes("In-office") && !state.jobTypes.includes("Remote")
+        ? "both"
+        : "remote_global";
+    const workType = state.jobTypes.join(", ") || "Remote";
+    return {
+      selectedCategories: effectiveCategories,
+      minSalary: parsedMinSalary,
+      preferredLocation: "",
+      workplaceType: mapWorkArrangementToWorkplaceType(workArrangement, workType),
+      experienceLevel: mapSeniorityToExperienceLevel(state.experienceLevel),
+    };
+  };
+
+  const handleCompleteFreePreview = async (destination: "/jobs-board" | "/dashboard" = "/jobs-board") => {
     const effectiveCategories = getEffectiveCategories();
+    const onboardingPrefs = buildOnboardingPreferences(effectiveCategories);
     if (draftPromiseRef.current) {
       await draftPromiseRef.current.catch(() => {});
       draftPromiseRef.current = null;
@@ -490,11 +527,12 @@ export function CareerHoundOnboardingFlow() {
     await persistProfileDraft(undefined, true);
     await markOnboardingCompleted();
     await updateSelectedCategories(effectiveCategories);
+    await updateUserPreferences(onboardingPrefs);
     await refreshSubscription();
     if (destination === "/dashboard") {
       router.replace("/dashboard");
     } else {
-      router.push("/");
+      router.push("/jobs-board");
     }
   };
 
@@ -1123,7 +1161,7 @@ export function CareerHoundOnboardingFlow() {
                   <div className="flex flex-col sm:flex-row gap-2">
                     <button
                       type="button"
-                      onClick={() => router.push("/")}
+                      onClick={() => router.push("/jobs-board")}
                       className="flex-1 py-3.5 rounded-xl font-bold bg-slate-950 text-white hover:bg-slate-800 cursor-pointer"
                     >
                       Start Applying Direct
@@ -1332,7 +1370,7 @@ export function CareerHoundOnboardingFlow() {
                     <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                       <button
                         type="button"
-                        onClick={() => handleCompleteFreePreview("/")}
+                        onClick={() => handleCompleteFreePreview("/jobs-board")}
                         className="text-xs text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
                       >
                         Skip for now and browse free preview jobs &rarr;

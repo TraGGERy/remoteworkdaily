@@ -120,6 +120,27 @@ export default function RootLayout({
           }}
         />
         <script
+          id="rwd-auth-prepaint"
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function () {
+                try {
+                  var c = document.cookie || "";
+                  var signedIn =
+                    /(?:^|;\\s*)__client_uat(?:_[^=]+)?=[1-9]\\d*(?:;|$)/.test(c) ||
+                    /(?:^|;\\s*)(?:rwd_onboarding_completed|onboarding_completed)=true(?:;|$)/.test(c) ||
+                    Boolean(localStorage.getItem("remotework_user_email")) ||
+                    localStorage.getItem("rwd_onboarding_completed") === "true" ||
+                    localStorage.getItem("remotework_active_subscription") === "true";
+                  if (signedIn) {
+                    document.documentElement.dataset.signedIn = "true";
+                  }
+                } catch (e) {}
+              })();
+            `,
+          }}
+        />
+        <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />

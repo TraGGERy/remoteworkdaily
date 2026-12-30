@@ -1,15 +1,18 @@
 import React from "react";
 import Link from "next/link";
 import { NewsletterSignup } from "@/components/marketing/newsletter-signup";
+import { LoggedOutOnly } from "@/components/auth/logged-out-only";
 
 export function Footer() {
   return (
     <footer className="w-full border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-950 py-12 px-4 sm:px-6 transition-colors mt-20">
       <div className="max-w-7xl mx-auto">
-        {/* Daily Job Alerts & Marketing Capture */}
-        <div className="mb-12">
-          <NewsletterSignup />
-        </div>
+        {/* Daily Job Alerts & Marketing Capture — hidden for signed-in users */}
+        <LoggedOutOnly>
+          <div className="mb-12">
+            <NewsletterSignup />
+          </div>
+        </LoggedOutOnly>
 
         <div className="flex flex-col md:flex-row items-center justify-between gap-6 text-xs text-neutral-500 dark:text-neutral-400">
           <div className="flex flex-col sm:flex-row items-center gap-3 text-center sm:text-left">

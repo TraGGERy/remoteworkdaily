@@ -10,6 +10,7 @@ import { HeroJobPreview } from "@/components/landing/hero-job-preview";
 import { JobBoardClient } from "@/components/job-board/job-board-client";
 import { generateJobPostingSchema } from "@/lib/seo";
 import { AiSeoKnowledgeSection } from "@/components/seo/ai-seo-knowledge-section";
+import { LoggedOutOnly } from "@/components/auth/logged-out-only";
 
 const SITE_URL = process.env.NEXT_PUBLIC_APP_URL || "https://remoteworkdaily.com";
 
@@ -44,8 +45,10 @@ export default function Home() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(topSchemas) }}
       />
 
-      {/* CareerHound-Style Full-Bleed Brand Hero (#FF4742) */}
-      <section className="relative overflow-hidden bg-[#FF4742] text-white pt-10 sm:pt-14 pb-0">
+      {/* Marketing Hero & Comparison — shown only to logged-out visitors */}
+      <LoggedOutOnly resetScrollOnHide>
+        {/* CareerHound-Style Full-Bleed Brand Hero (#FF4742) */}
+        <section className="relative overflow-hidden bg-[#FF4742] text-white pt-10 sm:pt-14 pb-0">
         {/* Subtle Dot-Matrix Accents */}
         <div
           aria-hidden="true"
@@ -199,9 +202,10 @@ export default function Home() {
           </div>
         </div>
       </section>
+      </LoggedOutOnly>
 
       {/* Master Client Job Board on Clean Light-Gray Canvas */}
-      <section id="jobs-board" className="bg-[#F3F4F8] dark:bg-neutral-950 py-4 sm:py-6">
+      <section id="jobs-board" className="bg-[#F3F4F8] dark:bg-neutral-950 py-4 sm:py-6 min-h-[calc(100vh-4rem)]">
         <Suspense
           fallback={
             <div className="max-w-7xl mx-auto px-4 py-16 text-center text-sm text-neutral-400">
@@ -210,12 +214,14 @@ export default function Home() {
             </div>
           }
         >
-          <JobBoardClient initialJobs={publicJobs} initialTotalCount={allJobs.length} />
+          <JobBoardClient initialJobs={publicJobs} initialTotalCount={allJobs.length} showPreferencesBar />
         </Suspense>
       </section>
 
-      {/* AI-SEO Structured Knowledge & Market Authority Section */}
-      <AiSeoKnowledgeSection />
+      {/* AI-SEO Structured Knowledge & Market Authority Section — logged-out / SEO visitors */}
+      <LoggedOutOnly>
+        <AiSeoKnowledgeSection />
+      </LoggedOutOnly>
     </main>
   );
 }

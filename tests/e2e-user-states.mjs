@@ -426,7 +426,10 @@ async function run() {
         await skipBtn.click();
         const onboardingSaveRes = await onboardingSavePromise;
         assert.equal(onboardingSaveRes.status(), 200, "State (b): completing onboarding must persist via POST /api/user/onboarding (200)");
-        await userPage.waitForURL((u) => u.pathname === "/", { timeout: 15000 });
+        await userPage.waitForURL(
+          (u) => u.pathname === "/jobs-board" || u.pathname === "/",
+          { timeout: 15000 }
+        );
         reachedPaywall = true;
         break;
       }
